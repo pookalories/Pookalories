@@ -918,7 +918,7 @@ function App() {
 
   function launchQuickAction(action: 'meal' | 'photo' | 'voice' | 'barcode') {
     setQuickActionsOpen(false); setMeal(selectedMeal);
-    if (action === 'meal') { setMealDescription(''); setMealComposerMode('choose'); setMealComposerOpen(true); setPage('diary'); return; }
+    if (action === 'meal') { setMealDescription(''); setMealComposerMode('choose'); setMealComposerOpen(true); return; }
     if (action === 'photo') { setMealDescription(''); setMealEstimate(null); setMealPhotoPreview(''); setMealAiMessage(''); setPage('photo-analysis'); return; }
     if (action === 'voice') setMealComposerOpen(true);
     setPendingCaptureAction(action); setPage(action === 'barcode' ? 'foods' : 'diary');
@@ -1103,11 +1103,11 @@ function App() {
       <button className={page === 'more' || !['dashboard','diary','progress'].includes(page) ? 'active' : ''} onClick={() => setPage('more')}><Ellipsis size={19}/><span>Mehr</span></button>
     </nav>
     {quickActionsOpen && <button className="quick-launcher-scrim" aria-label="Schnellmenü schließen" onClick={() => setQuickActionsOpen(false)}/>}
-    {page === 'diary' && mealComposerOpen && mealComposerMode === 'choose' && <div className="meal-submenu-fan" role="group" aria-label="Mahlzeit erfassen">
-      <button type="button" className="meal-submenu-action meal-submenu-describe" onClick={() => setMealComposerMode('describe')}>
+    {mealComposerOpen && mealComposerMode === 'choose' && <div className="meal-submenu-fan" role="group" aria-label="Mahlzeit erfassen">
+      <button type="button" className="meal-submenu-action meal-submenu-describe" onClick={() => { setMealComposerMode('describe'); setMealComposerOpen(true); setQuickActionsOpen(false); setPage('diary'); }}>
         <span className="meal-submenu-icon"><Utensils size={21}/></span><span><b>Mahlzeit beschreiben</b><small>Text oder Diktat</small></span>
       </button>
-      <button type="button" className="meal-submenu-action meal-submenu-add" onClick={() => { setMealComposerOpen(false); setPage('foods'); }}>
+      <button type="button" className="meal-submenu-action meal-submenu-add" onClick={() => { setMealComposerOpen(false); setQuickActionsOpen(false); setPage('foods'); }}>
         <span className="meal-submenu-icon"><Plus size={21}/></span><span><b>Lebensmittel hinzufügen</b><small>Einzeln suchen</small></span>
       </button>
     </div>}
