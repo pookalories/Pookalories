@@ -8,7 +8,7 @@ Pookalories ist eine responsive Ernährungs- und Fitness-Tracking-App mit React,
 - Drei Dashboard-Layouts: Ausgewogen, Kompakt und Fokus
 - Daily Quests, Fortschritt, Pookie-Belohnungsanimationen und Community-Funktionen
 - Wochenkalender von Montag bis Sonntag; vergangene Tage können nachträglich bearbeitet werden
-- Freitext-Parser mit lokaler Erkennung und optionaler Gemini-Kontextprüfung
+- KI-basierte Freitext-Mahlzeitenanalyse direkt über Google Gemini
 - Lebensmittelkatalog, eigene Produkte, Favoriten, Open Food Facts Suche und Barcode-Scan
 - KI-Rezeptgenerator mit sieben Ideen (2 Frühstück, 2 Mittagessen, 2 Abendessen, 1 Snack), veganem Filter und lokalen Basisrezepten als Fallback
 - Fotoanalyse und Spracheingabe in unterstützten nativen App-Builds
@@ -52,7 +52,7 @@ Der Android-Build wird über GitHub Actions erstellt. Ein erfolgreicher CI-Build
 - Ernährungseinträge, Wasser, Gewicht, Workouts und Einstellungen werden lokal in IndexedDB gespeichert.
 - Angemeldete Nutzer können ihren Datenstand mit ihrem Pookalories-Konto synchronisieren.
 - Der Gemini-Key wird kontobezogen synchronisiert und zusätzlich lokal für API-Anfragen bereitgestellt.
-- Der Freitext-Parser analysiert zuerst lokal. Wenn ein Gemini-Key vorhanden ist, wird der gesamte eingegebene Satz zusätzlich an die Gemini-Route gesendet, um Kontext, Produktnamen und fehlende Zutaten zu prüfen.
+- Die Freitext-Mahlzeitenanalyse läuft direkt über Google Gemini; es gibt keine parallele lokale Lebensmittel-Vorerkennung. Identische Eingaben werden im laufenden App-Speicher zehn Minuten wiederverwendet. Der Server hält zusätzlich einen kurzlebigen, nach API-Key und normalisiertem Text gehashten Antwortcache vor, sodass wiederholte identische Anfragen kein weiteres Gemini-Kontingent verbrauchen. Nach einem Gemini-429-Fehler wartet die App 60 Sekunden, bevor sie einen erneuten Versuch zulässt.
 - KI-Schätzungen sind Näherungswerte. Mengen und Nährwerte müssen vor dem Speichern geprüft werden.
 - Open Food Facts ist ein externer Dienst; Produktsuchen übermitteln Suchbegriffe bzw. Barcodes.
 - Schritt- und Gesundheitsdaten werden nur nach nativer Berechtigungsfreigabe gelesen. Auf Android erfolgt dies über Health Connect; auf iOS über Apple HealthKit, sofern ein iOS-Projekt bereitgestellt wird.
