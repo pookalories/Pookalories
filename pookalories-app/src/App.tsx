@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Users } from 'lucide-react';
 import MealCaptureTools, { BarcodeScannerButton } from './components/MealCaptureTools';
