@@ -23,7 +23,7 @@ import {
 import { createCustomFood, db, deleteCustomFood as removeCustomFood, exportAllData, getCurrentTrainingPlan, getPreferences, getProfile, getSavedFoods, getTrainingPreferences, importAllData, initializeDatabase, saveCurrentTrainingPlan, savePreferences, saveProfile, saveTrainingPreferences, toggleFoodFavorite } from './db';
 import { findOpenFoodFactsBarcode, searchOpenFoodFacts } from './lib/openFoodFacts';
 import { apiUrl, getAiApiKey, aiRequestHeaders } from './lib/api';
-import { estimateMealFromText, mergeAiMealEstimate, recalculateMealComponent, summarizeMealEstimate, type AiMealEstimateResult } from './lib/mealEstimator';
+import { recalculateMealComponent, summarizeMealEstimate, type AiMealEstimateResult } from './lib/mealEstimator';
 import { estimateActiveCalories, exerciseCatalog, getActivity } from './lib/exerciseCatalog';
 import { readHealthConnectSteps } from './lib/healthConnect';
 import type { AppPreferences, ChatMessage, DailyStepSummary, DailyTotals, DiaryEntry, FoodProduct, MealEstimate, MealType, PlannedWorkout, Profile, ThemeMode, DashboardLayout, TrainingPlan, TrainingPreferences, WaterEntry, WeightEntry, WorkoutSession } from './types';
@@ -208,6 +208,8 @@ function App() {
   const [fitnessSearching, setFitnessSearching] = useState(false);
   const [fitnessSearchError, setFitnessSearchError] = useState('');
   const mealAnalysisRequest = useRef(0);
+  const mealAiResultCache = useRef(new Map<string, { savedAt: number; estimate: MealEstimate }>());
+  const mealAiCooldownUntil = useRef(0);
 
   async function prepareAccountEntry() {
     const requestId = ++accountGateRequest.current;
@@ -562,52 +564,61 @@ function App() {
   function analyzeMealDescription() {
     const description = mealDescription.trim();
     if (description.length < 2) { showToast('Beschreibe bitte kurz deine Mahlzeit.'); return; }
-
-    // Erst lokal antworten, damit das Tracking nicht auf einen Netzwerkaufruf warten muss.
-    const requestId = ++mealAnalysisRequest.current;
-    const localEstimate = estimateMealFromText(description, savedFoods.filter(food => food.source === 'custom' || food.isFavorite));
-    setMealEstimate(localEstimate);
-    setMealSuggestionLookups({});
-    if (!localEstimate.components.length && !localEstimate.unmatched.length) {
-      setMealAiAnalyzing(false);
-      setMealAiMessage('Ich konnte keine Lebensmittel sicher erkennen. Ergänze bitte ein paar Zutaten oder nutze die Produktsuche.');
-      showToast('Ich konnte in der Beschreibung keine Lebensmittel erkennen.');
-      return;
-    }
-
     if (!getAiApiKey()) {
       setMealAiAnalyzing(false);
-      setMealAiMessage(localEstimate.unmatched.length
-        ? 'Sofort lokal analysiert. Ohne Gemini-Key kannst du unbekannte Begriffe unten einzeln über Open Food Facts suchen.'
-        : 'Lokal analysiert. Für eine zusätzliche Kontextprüfung kannst du deinen Gemini-Key in den Einstellungen hinterlegen.');
+      setMealAiMessage('Für die Mahlzeitenanalyse benötigst du deinen persönlichen Google-Gemini-Key in den Einstellungen.');
+      showToast('Bitte hinterlege zuerst deinen Gemini-Key.');
+      return;
+    }
+    if (mealAiAnalyzing) return;
+
+    const cacheKey = description.toLocaleLowerCase('de-DE').replace(/\\s+/g, ' ').trim();
+    const cached = mealAiResultCache.current.get(cacheKey);
+    if (cached && Date.now() - cached.savedAt < 10 * 60 * 1000) {
+      setMealEstimate(cached.estimate);
+      setMealSuggestionLookups({});
+      setMealAiMessage('Diese Mahlzeit wurde vor kurzem bereits mit Gemini analysiert. Das gespeicherte Ergebnis wird wiederverwendet, damit kein weiteres Kontingent verbraucht wird.');
+      return;
+    }
+    if (Date.now() < mealAiCooldownUntil.current) {
+      const seconds = Math.ceil((mealAiCooldownUntil.current - Date.now()) / 1000);
+      setMealAiMessage(`Gemini hat gerade ein Anfragelimit gemeldet. Bitte warte noch ${seconds} Sekunden, bevor du es erneut versuchst.`);
       return;
     }
 
+    const requestId = ++mealAnalysisRequest.current;
+    setMealEstimate(null);
+    setMealSuggestionLookups({});
     setMealAiAnalyzing(true);
-    setMealAiMessage('Pookie prüft jetzt den vollständigen Satz, Produktnamen und den Zusammenhang aller erkannten Lebensmittel …');
+    setMealAiMessage('Pookie analysiert deine vollständige Beschreibung direkt mit Google Gemini …');
     void (async () => {
       try {
         const response = await fetch(apiUrl('/api/ai/meal-estimate'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', ...aiRequestHeaders() },
-          body: JSON.stringify({
-            text: description,
-            detected: localEstimate.components.map(item => ({ name: item.foodName, grams: item.grams })),
-            unmatched: localEstimate.unmatched,
-          }),
-          signal: AbortSignal.timeout(18000),
+          body: JSON.stringify({ text: description, detected: [], unmatched: [] }),
+          signal: AbortSignal.timeout(30000),
         });
         const data = await response.json() as AiMealEstimateResult & { error?: string };
-        if (!response.ok) throw new Error(data.error || 'Die KI-Ergänzung ist gerade nicht verfügbar.');
+        if (!response.ok) {
+          if (response.status === 429) mealAiCooldownUntil.current = Date.now() + 60_000;
+          throw new Error(data.error || 'Die Gemini-Analyse ist gerade nicht verfügbar.');
+        }
         if (requestId !== mealAnalysisRequest.current) return;
-        const enriched = mergeAiMealEstimate(localEstimate, data);
-        setMealEstimate(enriched);
-        setMealAiMessage(enriched.unmatched.length
-          ? 'Pookie hat die Analyse ergänzt. Bitte prüfe die noch offenen Zutaten und alle geschätzten Mengen.'
-          : 'Pookie hat die unbekannten Zutaten geprüft und die Analyse ergänzt. Bitte prüfe die geschätzten Mengen.');
+        const estimate = createPhotoMealEstimate(data);
+        if (!estimate.components.length && !estimate.unmatched.length) throw new Error('Gemini konnte keine Lebensmittel sicher erkennen. Bitte beschreibe die Mahlzeit genauer.');
+        mealAiResultCache.current.set(cacheKey, { savedAt: Date.now(), estimate });
+        if (mealAiResultCache.current.size > 30) {
+          const oldest = mealAiResultCache.current.keys().next().value;
+          if (oldest) mealAiResultCache.current.delete(oldest);
+        }
+        setMealEstimate(estimate);
+        setMealAiMessage(estimate.unmatched.length
+          ? 'Gemini hat die Mahlzeit analysiert. Bitte kläre die noch nicht sicher erkannten Begriffe und prüfe alle Mengen.'
+          : 'Gemini hat die Mahlzeit vollständig analysiert. Bitte prüfe die geschätzten Mengen vor dem Speichern.');
       } catch (error) {
         if (requestId !== mealAnalysisRequest.current) return;
-        setMealAiMessage(`${error instanceof Error ? error.message : 'KI-Ergänzung fehlgeschlagen.'} Die sofortige lokale Analyse bleibt erhalten.`);
+        setMealAiMessage(error instanceof Error ? error.message : 'Die Gemini-Analyse ist fehlgeschlagen. Bitte später erneut versuchen.');
       } finally {
         if (requestId === mealAnalysisRequest.current) setMealAiAnalyzing(false);
       }
