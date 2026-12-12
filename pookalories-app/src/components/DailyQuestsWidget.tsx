@@ -84,7 +84,7 @@ export default function DailyQuestsWidget() {
     return () => window.clearTimeout(timer);
   }, [achievement]);
 
-  const visibleTasks = expanded ? tasks : tasks.slice(0, 5);
+  const visibleTasks = expanded ? tasks : tasks.slice(0, 3);
   const bestScore = Math.max(completed, community.dailyScores[date] ?? 0);
 
   return <>
