@@ -46,7 +46,7 @@ jobs:
 
       - name: Install dependencies
         working-directory: pookalories-app
-        run: npm ci --no-audit --no-fund
+        run: npm install --no-audit --no-fund
 
       - name: Run parser, fitness and quest tests
         working-directory: pookalories-app
