@@ -29,7 +29,7 @@ jobs:
           java-version: '21'
       - name: Install dependencies
         working-directory: pookalories-app
-        run: npm ci --no-audit --no-fund
+        run: npm install --no-audit --no-fund
       - name: Build web app
         working-directory: pookalories-app
         run: npm run build
