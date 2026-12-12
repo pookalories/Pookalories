@@ -1105,9 +1105,9 @@ function App() {
     {quickActionsOpen && <button className="quick-launcher-scrim" aria-label="Schnellmenü schließen" onClick={() => setQuickActionsOpen(false)}/>}
     <div className={'quick-launcher ' + (quickActionsOpen ? 'is-open' : '')}>
       {quickActionsOpen && <div className="quick-orbit-menu" role="menu" aria-label="Schnellaktionen">
-        <button type="button" className="quick-orbit-action quick-orbit-photo" role="menuitem" aria-label="Mahlzeit als Foto erfassen" onClick={() => launchQuickAction('photo')}><Camera size={21}/><span>Foto</span></button>
-        <button type="button" className="quick-orbit-action quick-orbit-meal" role="menuitem" aria-label="Mahlzeit erfassen" onClick={() => launchQuickAction('meal')}><Utensils size={21}/><span>Erfassen</span></button>
-        <button type="button" className="quick-orbit-action quick-orbit-barcode" role="menuitem" aria-label="Barcode scannen" onClick={() => launchQuickAction('barcode')}><ScanBarcode size={21}/><span>Barcode</span></button>
+        <button type="button" className="quick-orbit-action quick-orbit-barcode" role="menuitem" aria-label="Barcode scannen" onClick={() => launchQuickAction('barcode')}><span className="quick-orbit-icon"><ScanBarcode size={22}/></span><span className="quick-orbit-label">Barcode</span></button>
+        <button type="button" className="quick-orbit-action quick-orbit-meal" role="menuitem" aria-label="Mahlzeit erfassen" onClick={() => launchQuickAction('meal')}><span className="quick-orbit-icon"><Utensils size={22}/></span><span className="quick-orbit-label">Mahlzeit<br/>erfassen</span></button>
+        <button type="button" className="quick-orbit-action quick-orbit-photo" role="menuitem" aria-label="Foto aufnehmen" onClick={() => launchQuickAction('photo')}><span className="quick-orbit-icon"><Camera size={22}/></span><span className="quick-orbit-label">Foto</span></button>
       </div>}
       <button type="button" className="quick-launcher-toggle desktop-quick-toggle" aria-label={quickActionsOpen ? 'Schnellaktionen schließen' : 'Schnellaktionen öffnen'} aria-expanded={quickActionsOpen} onClick={() => setQuickActionsOpen(value => !value)}>{quickActionsOpen ? <X size={23}/> : <Plus size={24}/>}</button>
     </div>
