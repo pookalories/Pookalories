@@ -1067,7 +1067,7 @@ function App() {
   return <div className="app-shell">
     <aside data-pookalories-tour="navigation-sidebar" className="sidebar">
       <div className="brand"><div className="brand-mark"><img src={pookieLogo} alt="" /></div><div><b>Pooka<span>lories</span></b><small>YOUR HEALTH COMPANION</small></div></div>
-      <div className="nav-group"><div className="nav-label">MENÜ</div>{navItems.map(item => <NavButton key={item.id} active={page === item.id || (item.id === 'more' && page !== 'dashboard' && page !== 'diary' && page !== 'progress')} icon={item.icon} label={item.label} onClick={() => setPage(item.id)}/>)}</div>
+      <div className="nav-group"><div className="nav-label">MENÜ</div>{navItems.map(item => <NavButton key={item.id} active={page === item.id || (item.id === 'more' && page !== 'dashboard' && page !== 'diary' && page !== 'progress')} icon={item.icon} label={item.label} onClick={() => { if (item.id === 'diary') setMealComposerOpen(false); setPage(item.id); }}/>)}</div>
       <div className="sidebar-bottom"><div className="mascot-note"><Pookie size={48}/><div><b>Hey, Pookie!</b><p>Schön, dass du heute dabei bist.</p></div></div><div className="free-note"><Heart size={13}/> Kostenlos. Ohne Premium-Stufen.</div></div>
     </aside>
     <main className="main-area">
@@ -1078,7 +1078,7 @@ function App() {
       <div className={page === 'settings' ? 'auth-panel-visible' : 'auth-panel-hidden'}><AuthPanel/></div>
       {page === 'more' && <MoreHub onNavigate={setPage}/>} 
       {page === 'dashboard' && <Dashboard profile={profile} totals={totals} entries={entries} workouts={workoutsForDay} water={waterToday} waterBottles={waterEntries.length} onNavigate={setPage} onAddWater={addWater} onQuickAdd={() => setPage('diary')} onOpenMeal={(mealType) => { setSelectedMeal(mealType); setPage('meal-detail'); }}/>}
-      {page === 'meal-detail' && <MealDetailPage meal={selectedMeal} selectedDate={selectedDate} entries={entries.filter(entry => entry.meal === selectedMeal)} onBack={() => setPage('dashboard')} onAddDescribed={() => { setMeal(selectedMeal); setMealDescription(''); setPage('diary'); }} onDelete={deleteEntry}/>}
+      {page === 'meal-detail' && <MealDetailPage meal={selectedMeal} selectedDate={selectedDate} entries={entries.filter(entry => entry.meal === selectedMeal)} onBack={() => setPage('dashboard')} onAddDescribed={() => { setMeal(selectedMeal); setMealDescription(''); setMealComposerOpen(true); setPage('diary'); }} onDelete={deleteEntry}/>}
       {page === 'recap' && <DailyRecapPage selectedDate={selectedDate} totals={totals} entries={entries} waterBottles={waterEntries.length} workouts={workoutsForDay} onOpenDiary={() => setPage('diary')}/>}
       
       {page === 'photo-analysis' && <PhotoMealAnalysisPage preview={mealPhotoPreview} analyzing={mealAiAnalyzing} message={mealAiMessage} estimate={mealEstimate} onSelect={analyzeMealPhoto} onSave={addEstimatedMealToDiary} onBack={() => setPage('dashboard')} onReset={() => { mealAnalysisRequest.current += 1; setMealAiAnalyzing(false); setMealEstimate(null); setMealPhotoPreview(''); setMealAiMessage(''); }}/ >}
@@ -1096,7 +1096,7 @@ function App() {
     </main>
     <nav className="mobile-nav" data-pookalories-tour="navigation-mobile">
       <button className={page === 'dashboard' ? 'active' : ''} onClick={() => setPage('dashboard')}><House size={19}/><span>Home</span></button>
-      <button className={page === 'diary' ? 'active' : ''} onClick={() => setPage('diary')}><BookOpen size={19}/><span>Tagebuch</span></button>
+      <button className={page === 'diary' ? 'active' : ''} onClick={() => { setMealComposerOpen(false); setPage('diary'); }}><BookOpen size={19}/><span>Tagebuch</span></button>
       <button type="button" className="mobile-quick-toggle quick-launcher-toggle" data-pookalories-tour="quick-add" aria-label={quickActionsOpen ? 'Schnellaktionen schließen' : 'Schnellaktionen öffnen'} aria-expanded={quickActionsOpen} onClick={() => setQuickActionsOpen(value => !value)}>{quickActionsOpen ? <X size={23}/> : <Plus size={24}/>}</button>
       <button className={page === 'progress' ? 'active' : ''} onClick={() => setPage('progress')}><Activity size={19}/><span>Fortschritt</span></button>
       <button className={page === 'more' || !['dashboard','diary','progress'].includes(page) ? 'active' : ''} onClick={() => setPage('more')}><Ellipsis size={19}/><span>Mehr</span></button>
