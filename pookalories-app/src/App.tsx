@@ -5,7 +5,7 @@ import MealCaptureTools, { BarcodeScannerButton } from './components/MealCapture
 import CommunityHub from './components/CommunityHub';
 import DailyQuestsWidget from './components/DailyQuestsWidget';
 import FriendsHub from './components/FriendsHub';
-import { getCommunityState, markCommunityAction } from './lib/communityState';
+import { markCommunityAction } from './lib/communityState';
 import { prepareMealPhoto } from './lib/mealPhoto';
 import 'barcode-detector/polyfill';
 import AuthPanel from './components/AuthPanel';
@@ -155,6 +155,7 @@ function App() {
   const [geminiKeyDraft, setGeminiKeyDraft] = useState('');
   const [geminiKeyError, setGeminiKeyError] = useState('');
   const [page, setPage] = useState<Page>('dashboard');
+  const [questsOpen, setQuestsOpen] = useState(false);
   const [questsOpen, setQuestsOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState(today());
   useEffect(() => { if (page === 'diary' && selectedDate === today()) markCommunityAction(today(), 'diary-viewed'); }, [page, selectedDate]);
@@ -1076,7 +1077,7 @@ function App() {
   return <div className="app-shell">
     <aside data-pookalories-tour="navigation-sidebar" className={`sidebar ${mobileMenuOpen ? 'sidebar-open' : ''}`}>
       <div className="brand"><div className="brand-mark"><img src={pookieLogo} alt="" /></div><div><b>Pooka<span>lories</span></b><small>YOUR HEALTH COMPANION</small></div></div>
-      <div className="nav-group"><div className="nav-label">MENÜ</div>{navItems.map(item => <NavButton key={item.id} active={page === item.id || (item.id === 'more' && page !== 'dashboard' && page !== 'diary' && page !== 'progress')} icon={item.icon} label={item.label} onClick={() => { setPage(item.id); setMobileMenuOpen(false); }}/>)}</div>
+      <div className="nav-group"><div className="nav-label">MENÜ</div>{navItems.map(item => <NavButton key={item.id} active={page === item.id || (item.id === 'more' && page !== 'dashboard' && page !== 'diary' && page !== 'recap' && page !== 'progress')} icon={item.icon} label={item.label} onClick={() => { setPage(item.id); setMobileMenuOpen(false); }}/>)}</div>
       <div className="sidebar-bottom"><div className="mascot-note"><Pookie size={48}/><div><b>Hey, Pookie!</b><p>Schön, dass du heute dabei bist.</p></div></div><div className="free-note"><Heart size={13}/> Kostenlos. Ohne Premium-Stufen.</div></div>
     </aside>
     {mobileMenuOpen && <button className="mobile-scrim" aria-label="Menü schließen" onClick={() => setMobileMenuOpen(false)}/>}
@@ -1088,8 +1089,9 @@ function App() {
       <div className={page === 'settings' ? 'auth-panel-visible' : 'auth-panel-hidden'}><AuthPanel/></div>
       {page === 'dashboard' && <WeekCalendar selectedDate={selectedDate} trackedDates={trackedDates} onSelect={setSelectedDate} onToday={() => setSelectedDate(today())}/>
       {page === 'more' && <MoreHub onNavigate={setPage}/>} 
-      {page === 'dashboard' && <Dashboard layout={dashboardLayout} profile={profile} totals={totals} entries={entries} workouts={workoutsForDay} water={waterToday} waterBottles={waterEntries.length} onNavigate={setPage} onAddWater={addWater} onQuickAdd={() => setPage('diary')} onOpenMeal={(mealType) => { setSelectedMeal(mealType); setPage('meal-detail'); }} recipes={visibleRecipeIdeas} recipesLoading={recipeLoading} recipesError={recipeError} onRecipes={() => setPage('recipes')} onUseRecipe={useRecipeIdea}/>}
+      {page === 'dashboard' && <Dashboard layout={dashboardLayout} profile={profile} totals={totals} entries={entries} workouts={workoutsForDay} water={waterToday} waterBottles={waterEntries.length} onNavigate={setPage} onAddWater={addWater} onQuickAdd={() => setPage('diary')} onOpenMeal={(mealType) => { setSelectedMeal(mealType); setPage('meal-detail'); }}/>}
       {page === 'meal-detail' && <MealDetailPage meal={selectedMeal} selectedDate={selectedDate} entries={entries.filter(entry => entry.meal === selectedMeal)} onBack={() => setPage('dashboard')} onAddDescribed={() => { setMeal(selectedMeal); setMealDescription(''); setPage('diary'); }} onAddFood={() => { setMeal(selectedMeal); setSearchText(''); setPage('foods'); }} onDelete={deleteEntry}/>}
+      {page === 'recap' && <DailyRecapPage selectedDate={selectedDate} totals={totals} entries={entries} waterBottles={waterEntries.length} workouts={workoutsForDay} onOpenDiary={() => setPage('diary')}/>}
       {page === 'recap' && <DailyRecapPage selectedDate={selectedDate} totals={totals} entries={entries} waterBottles={waterEntries.length} workouts={workoutsForDay} onOpenDiary={() => setPage('diary')}/>}
       {page === 'diary' && <DiaryPage selectedDate={selectedDate} recentEntryId={recentEntryId} entries={entries} totals={totals} onDelete={deleteEntry} onAdd={() => setPage('foods')} mealDescription={mealDescription} setMealDescription={value => { mealAnalysisRequest.current += 1; setMealAiAnalyzing(false); setMealDescription(value); setMealEstimate(null); setMealSuggestionLookups({}); setMealAiMessage(''); }} meal={meal} setMeal={setMeal} estimate={mealEstimate} onAnalyze={analyzeMealDescription} analyzing={mealAiAnalyzing} aiMessage={mealAiMessage} onUpdateComponent={updateEstimatedComponent} onSaveEstimatedMeal={addEstimatedMealToDiary} suggestions={mealSuggestionLookups} onSearchUnknown={searchUnknownMealTerm} onUseSuggestion={useUnknownMealSuggestion} photoPreview={mealPhotoPreview} onPhotoSelected={analyzeMealPhoto} onClearPhoto={() => setMealPhotoPreview('')} onBarcodeDetected={handleBarcodeDetected}/>}
       {page === 'mascot' && <CommunityHub onOpenDiary={() => { markCommunityAction(today(), 'diary-viewed'); setPage('diary'); }} onOpenRecipes={() => setPage('recipes')} onOpenFriends={() => setPage('friends')}/>}
@@ -1107,9 +1109,10 @@ function App() {
       <button className={page === 'dashboard' ? 'active' : ''} onClick={() => setPage('dashboard')}><House size={20}/><span>Home</span></button>
       <button className={page === 'diary' ? 'active' : ''} onClick={() => setPage('diary')}><BookOpen size={20}/><span>Tagebuch</span></button>
       <button className={page === 'recap' ? 'active' : ''} onClick={() => setPage('recap')}><CalendarDays size={20}/><span>Rückblick</span></button>
+      <button className={page === 'recap' ? 'active' : ''} onClick={() => setPage('recap')}><CalendarDays size={20}/><span>Rückblick</span></button>
       <button className="mobile-nav-add" aria-label="Mahlzeit hinzufügen" onClick={() => setQuickActionsOpen(value => !value)}><Plus size={27}/></button>
       <button className={page === 'progress' ? 'active' : ''} onClick={() => setPage('progress')}><Activity size={20}/><span>Fortschritt</span></button>
-      <button className={page === 'more' || !['dashboard','diary','progress'].includes(page) ? 'active' : ''} onClick={() => setPage('more')}><Menu size={20}/><span>Mehr</span></button>
+      <button className={page === 'more' || !['dashboard','diary','recap','progress'].includes(page) ? 'active' : ''} onClick={() => setPage('more')}><Menu size={20}/><span>Mehr</span></button>
     </nav>
     {quickActionsOpen && <button className="quick-launcher-scrim" aria-label="Schnellmenü schließen" onClick={() => setQuickActionsOpen(false)}/>}
     <div className={'quick-launcher ' + (quickActionsOpen ? 'is-open' : '')}>
@@ -1126,6 +1129,8 @@ function App() {
     {entryMode === 'tutorial' && <AppTutorial currentPage={page} onNavigate={nextPage => setPage(nextPage as Page)} onComplete={finishAppTutorial}/>}
     {questsOpen && <DailyQuestsWidget onClose={() => setQuestsOpen(false)}/>}
     <DailyRecapPrompt onOpenRecap={() => { setSelectedDate(shiftDate(today(), -1)); setPage('recap'); }}/>
+    {questsOpen && <DailyQuestsWidget onClose={() => setQuestsOpen(false)}/>}
+    <DailyRecapPrompt onOpenRecap={() => { setSelectedDate(shiftDate(today(), -1)); setPage('recap'); }}/>
     {toast && <div className="toast" role="status">{toast}</div>}
   </div>;
 }
@@ -1134,22 +1139,23 @@ function NavButton({ active, icon: Icon, label, onClick }: { active: boolean; ic
   return <button className={`nav-button ${active ? 'active' : ''}`} onClick={onClick}><Icon size={18}/><span>{label}</span></button>;
 }
 
+
+function DailyRecapPage({ selectedDate, totals, entries, waterBottles, workouts, onOpenDiary }: { selectedDate: string; totals: DailyTotals; entries: DiaryEntry[]; waterBottles: number; workouts: WorkoutSession[]; onOpenDiary: () => void }) {
+  const notes=['Jeder kleine Schritt zählt. Du musst nicht perfekt sein, um voranzukommen.','Du hast dir Zeit für dich genommen – das ist bereits ein Erfolg.','Fortschritt entsteht durch viele kleine Entscheidungen. Gut gemacht!'];
+  return <div className="page-content daily-recap-page"><section className="card daily-recap-hero"><span className="eyebrow">DEIN TAG IN KURZFORM</span><h2>{dayLabel(selectedDate)}</h2><p>{notes[(Number(selectedDate.slice(-2))||1)%notes.length]}</p></section><section className="card"><CardHeader title="Deine Tageswerte"/><div className="daily-recap-grid"><div><span>Kalorien</span><b>{fmt(totals.kcal)} <small>kcal</small></b></div><div><span>Protein</span><b>{fmt(totals.proteinG)} <small>g</small></b></div><div><span>Kohlenhydrate</span><b>{fmt(totals.carbsG)} <small>g</small></b></div><div><span>Fett</span><b>{fmt(totals.fatG)} <small>g</small></b></div><div><span>Mahlzeiten</span><b>{entries.length}</b></div><div><span>Wasser</span><b>{waterBottles} <small>Fl.</small></b></div><div><span>Training</span><b>{workouts.length}</b></div></div></section><section className="card"><CardHeader title="Deine Mahlzeiten"/>{entries.length?<div className="diary-list">{mealTypes.map(meal=>{const items=entries.filter(item=>item.meal===meal);return items.length?<div className="recap-meal-group" key={meal}><b>{meal}</b>{items.map(item=><div className="diary-item" key={item.id}><div className="diary-info"><b>{item.foodName}</b><span>{fmt(item.kcal)} kcal</span></div></div>)}</div>:null;})}</div>:<EmptyState title="Kein Essen eingetragen" text="An diesem Tag wurden keine Mahlzeiten gespeichert."/>}<button className="outline-action" onClick={onOpenDiary}>Zum Tagebuch</button></section></div>;
+}
+function DailyRecapPrompt({ onOpenRecap }: { onOpenRecap: () => void }) {
+  const [summary,setSummary]=useState<{date:string;kcal:number;meals:number;bottles:number}|null>(null);
+  useEffect(()=>{let active=true;const check=async()=>{try{const current=today();const key='pookalories.last-opened-local-date';const previous=localStorage.getItem(key);if(!previous||previous===current){localStorage.setItem(key,current);return;}const yesterday=shiftDate(current,-1);const [meals,water]=await Promise.all([db.diaryEntries.where('date').equals(yesterday).toArray(),db.waterEntries.where('date').equals(yesterday).toArray()]);localStorage.setItem(key,current);if(!active||(!meals.length&&!water.length))return;setSummary({date:yesterday,kcal:meals.reduce((sum,item)=>sum+item.kcal,0),meals:meals.length,bottles:water.length});}catch{/* optional recap */}};void check();return()=>{active=false;}},[]);
+  if(!summary)return null;
+  return <div className="daily-recap-prompt-backdrop" role="dialog" aria-modal="true" aria-label="Dein Tagesrückblick"><section className="daily-recap-prompt card"><button className="modal-close" onClick={()=>setSummary(null)} aria-label="Schließen"><X size={18}/></button><div className="recap-prompt-mascot"><Pookie size={62}/></div><span className="eyebrow">POOKIE HAT NOCH ETWAS FÜR DICH</span><h2>Dein gestriger Tag</h2><p>Du hast {summary.meals} {summary.meals===1?'Mahlzeit':'Mahlzeiten'} erfasst, {fmt(summary.kcal)} kcal getrackt und {summary.bottles} {summary.bottles===1?'Flasche':'Flaschen'} Wasser getrunken.</p><blockquote>„Du musst nicht jeden Tag alles schaffen. Wichtig ist, dass du weitermachst.“</blockquote><button className="primary-button" onClick={()=>{setSummary(null);onOpenRecap();}}>Rückblick ansehen</button><button className="text-action" onClick={()=>setSummary(null)}>Später</button></section></div>;
+}
+
 function Dashboard({ layout, profile, totals, entries, workouts, water, waterBottles, onNavigate, onAddWater, onQuickAdd, onOpenMeal }: {
   layout: DashboardLayout; profile: Profile; totals: DailyTotals; entries: DiaryEntry[]; workouts: WorkoutSession[]; water: number; waterBottles: number; onNavigate: (p: Page) => void; onAddWater: () => void; onQuickAdd: () => void; onOpenMeal: (meal: MealType) => void;
 }) {
   const remaining = Math.max(0, profile.calorieGoal - totals.kcal); const percent = Math.min(100, totals.kcal / Math.max(1, profile.calorieGoal) * 100);
   const workoutKcal = workouts.reduce((sum, item) => sum + item.activeKcal, 0);
-  const [pookieState, setPookieState] = useState(() => getCommunityState());
-  useEffect(() => {
-    const refreshPookie = () => setPookieState(getCommunityState());
-    window.addEventListener('pookalories:data-changed', refreshPookie);
-    window.addEventListener('pookalories:data-imported', refreshPookie);
-    return () => {
-      window.removeEventListener('pookalories:data-changed', refreshPookie);
-      window.removeEventListener('pookalories:data-imported', refreshPookie);
-    };
-  }, []);
-  const pookieScore = pookieState.dailyScores[today()] ?? 0;
   const mealIcons = ['☀', '◉', '☾', '♡'];
   const macros = [
     { name: 'Protein', value: totals.proteinG, goal: profile.proteinGoalG, unit: 'g', color: 'var(--purple)' },
@@ -1536,7 +1542,7 @@ function SettingsPage({ profile, onSave, theme, onTheme, onExport, onImport, aiA
         <NumberSetting label="Protein" unit="g" value={draft.proteinGoalG} disabled={!editingGoals} onChange={v => update('proteinGoalG',''+v)}/>
         <NumberSetting label="Kohlenhydrate" unit="g" value={draft.carbsGoalG} disabled={!editingGoals} onChange={v => update('carbsGoalG',''+v)}/>
         <NumberSetting label="Fett" unit="g" value={draft.fatGoalG} disabled={!editingGoals} onChange={v => update('fatGoalG',''+v)}/>
-        <NumberSetting label="Wasserziel" unit="ml" value={draft.waterGoalMl} disabled={!editingGoals} onChange={v => update('waterGoalMl',''+v)}/>
+        <NumberSetting label="Wasserziel" unit="Flaschen" value={Math.round(draft.waterGoalMl/500)} disabled={!editingGoals} onChange={v => update('waterGoalMl',''+(v*500))}/>
       </div>
       {editingGoals ? <div className="settings-edit-actions"><button className="primary-button save-settings" onClick={() => void saveGoals()}><Check size={16}/> Änderungen speichern</button><button className="secondary-button" onClick={() => { setDraft(profile); setEditingGoals(false); setGoalMessage(''); }}>Abbrechen</button></div> : <button className="secondary-button settings-edit-button" onClick={() => { setDraft(profile); setGoalMessage(''); setEditingGoals(true); }}>Bearbeiten</button>}
       {goalMessage && <p className="auth-message" role="status">{goalMessage}</p>}
@@ -1560,6 +1566,7 @@ function SettingsPage({ profile, onSave, theme, onTheme, onExport, onImport, aiA
 }
 function MoreHub({ onNavigate }: { onNavigate: (page: Page) => void }) {
   const groups: { title: string; items: { page: Page; title: string; description: string; icon: LucideIcon }[] }[] = [
+    { title: 'Dein Alltag', items: [{ page: 'recap', title: 'Tagesrückblick', description: 'Deine Mahlzeiten und Fortschritte im Überblick', icon: CalendarDays }]},
     { title: 'Ernährung', items: [
       { page: 'recipes', title: 'Rezeptideen', description: 'Neue Ideen passend zu deinen Zielen', icon: ChefHat },
       { page: 'foods', title: 'Lebensmittel', description: 'Suchen, scannen und Favoriten verwalten', icon: Search },
