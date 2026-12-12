@@ -125,7 +125,7 @@ jobs:
               notes: ''
             }
           };
-          fs.writeFileSync('pookalories-app/dist/ota/latest.json', JSON.stringify(manifest, null, 2) + '\\n');
+          fs.writeFileSync('pookalories-app/dist/ota/latest.json', JSON.stringify(manifest, null, 2) + '\n');
           console.log('Prepared Pookalories OTA manifest:', manifest.web.version);
           NODE
 
