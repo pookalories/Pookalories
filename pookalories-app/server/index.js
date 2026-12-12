@@ -602,7 +602,7 @@ app.post('/api/ai/recipe-ideas', aiLimiter, async (req, res) => {
     const raw = getMessageText(completion);
     if (!raw) return res.status(502).json({ error: 'Pookie hat keine Rezeptideen zurückgegeben.' });
     const parsed = JSON.parse(raw);
-    const distribution = [['Frühstück', 2], ['Mittagessen', 2], ['Abendessen', 2], ['Snack', 1]];
+    const mealDistribution = ['Frühstück', 'Frühstück', 'Mittagessen', 'Mittagessen', 'Abendessen', 'Abendessen', 'Snack'];
     const normalized = (Array.isArray(parsed.recipes) ? parsed.recipes : []).map(item => ({
       meal: String(item?.meal || '').trim(), title: String(item?.title || '').trim(),
       description: String(item?.description || '').trim(), prepMinutes: Math.round(Number(item?.prepMinutes)),
@@ -611,7 +611,7 @@ app.post('/api/ai/recipe-ideas', aiLimiter, async (req, res) => {
       steps: Array.isArray(item?.steps) ? item.steps.map(value => String(value || '').trim()).filter(Boolean) : [],
       flexibleTip: String(item?.flexibleTip || '').trim(), isVegan: item?.isVegan,
     })).filter(item =>
-      distribution.some(([meal]) => meal === item.meal) && item.title.length > 0 && item.title.length <= 100 &&
+      ['Frühstück', 'Mittagessen', 'Abendessen', 'Snack'].includes(item.meal) && item.title.length > 0 && item.title.length <= 100 &&
       item.description.length > 0 && item.description.length <= 260 && item.flexibleTip.length > 0 && item.flexibleTip.length <= 260 &&
       Number.isFinite(item.prepMinutes) && item.prepMinutes >= 1 && item.prepMinutes <= 240 &&
       ['kcal', 'proteinG', 'carbsG', 'fatG'].every(key => Number.isFinite(item[key]) && item[key] >= 0 && item[key] <= 3000) &&
@@ -619,10 +619,12 @@ app.post('/api/ai/recipe-ideas', aiLimiter, async (req, res) => {
       item.steps.length >= 2 && item.steps.length <= 7 && item.steps.every(value => value.length > 0 && value.length <= 300) &&
       typeof item.isVegan === 'boolean' && (!veganOnly || item.isVegan)
     );
-    const recipes = distribution.flatMap(([meal, count]) => normalized.filter(item => item.meal === meal).slice(0, count));
-    if (recipes.length !== 7 || distribution.some(([meal, count]) => recipes.filter(item => item.meal === meal).length !== count)) {
+    // Gemini can return seven valid recipes but assign uneven meal labels.
+    // Keep all seven AI recipes and normalize their display slots to the requested 2/2/2/1 split.
+    const recipes = normalized.slice(0, 7).map((item, index) => ({ ...item, meal: mealDistribution[index] }));
+    if (recipes.length !== 7) {
       console.warn('Pookalories recipe response incomplete:', { returned: Array.isArray(parsed.recipes) ? parsed.recipes.length : 0, valid: normalized.length, veganOnly });
-      return res.status(502).json({ error: 'Die Rezeptantwort war unvollständig. Bitte erneut versuchen.' });
+      return res.status(502).json({ error: 'Die KI hat weniger als sieben vollständige Rezepte geliefert. Bitte erneut versuchen.' });
     }
     return res.json({ recipes });
   } catch (error) {
