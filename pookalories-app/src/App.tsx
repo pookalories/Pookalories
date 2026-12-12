@@ -1098,11 +1098,19 @@ function App() {
     <nav className="mobile-nav" data-pookalories-tour="navigation-mobile">
       <button className={page === 'dashboard' ? 'active' : ''} onClick={() => setPage('dashboard')}><House size={19}/><span>Home</span></button>
       <button className={page === 'diary' ? 'active' : ''} onClick={() => { setMealComposerOpen(false); setPage('diary'); }}><BookOpen size={19}/><span>Tagebuch</span></button>
-      <button type="button" className="mobile-quick-toggle quick-launcher-toggle" data-pookalories-tour="quick-add" aria-label={quickActionsOpen ? 'Schnellaktionen schließen' : 'Schnellaktionen öffnen'} aria-expanded={quickActionsOpen} onClick={() => setQuickActionsOpen(value => !value)}>{quickActionsOpen ? <X size={23}/> : <Plus size={24}/>}</button>
+      <button type="button" className="mobile-quick-toggle quick-launcher-toggle" data-pookalories-tour="quick-add" aria-label={quickActionsOpen ? 'Schnellaktionen schließen' : 'Schnellaktionen öffnen'} aria-expanded={quickActionsOpen} onClick={() => { if (mealComposerOpen && mealComposerMode === 'choose') { setMealComposerOpen(false); return; } setQuickActionsOpen(value => !value); }}>{<Plus size={24}/>}</button>
       <button className={page === 'progress' ? 'active' : ''} onClick={() => setPage('progress')}><Activity size={19}/><span>Fortschritt</span></button>
       <button className={page === 'more' || !['dashboard','diary','progress'].includes(page) ? 'active' : ''} onClick={() => setPage('more')}><Ellipsis size={19}/><span>Mehr</span></button>
     </nav>
     {quickActionsOpen && <button className="quick-launcher-scrim" aria-label="Schnellmenü schließen" onClick={() => setQuickActionsOpen(false)}/>}
+    {page === 'diary' && mealComposerOpen && mealComposerMode === 'choose' && <div className="meal-submenu-fan" role="group" aria-label="Mahlzeit erfassen">
+      <button type="button" className="meal-submenu-action meal-submenu-describe" onClick={() => setMealComposerMode('describe')}>
+        <span className="meal-submenu-icon"><Utensils size={21}/></span><span><b>Mahlzeit beschreiben</b><small>Text oder Diktat</small></span>
+      </button>
+      <button type="button" className="meal-submenu-action meal-submenu-add" onClick={() => { setMealComposerOpen(false); setPage('foods'); }}>
+        <span className="meal-submenu-icon"><Plus size={21}/></span><span><b>Lebensmittel hinzufügen</b><small>Einzeln suchen</small></span>
+      </button>
+    </div>}
     <div className={'quick-launcher ' + (quickActionsOpen ? 'is-open' : '')}>
       {quickActionsOpen && <div className="quick-orbit-menu" role="menu" aria-label="Schnellaktionen">
         <button type="button" className="quick-orbit-action quick-orbit-barcode" role="menuitem" aria-label="Barcode scannen" onClick={() => launchQuickAction('barcode')}><span className="quick-orbit-icon"><ScanBarcode size={22}/></span><span className="quick-orbit-label">Barcode</span></button>
@@ -1220,7 +1228,7 @@ function DiaryPage({ selectedDate, recentEntryId, entries, totals, onDelete, onA
 }) {
   return <div className="page-content">
     <p className="page-intro" data-pookalories-tour="diary-intro">Dein Tagesrückblick für {dayLabel(selectedDate)}. Du kannst Mahlzeiten auch nachträglich ergänzen.</p>
-    {showMealComposer && <section className="card meal-estimator-card">
+    {showMealComposer && mealComposerMode === 'describe' && <section className="card meal-estimator-card">
       {mealComposerMode === 'choose' ? <>
         <CardHeader title="Mahlzeit erfassen" eyebrow="WAS MÖCHTEST DU TUN?"/>
         <div className="meal-entry-choices">
