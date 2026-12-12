@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, CheckCircle2, ChevronDown, ChevronUp, Coins, Sparkles } from 'lucide-react';
+import { Check, CheckCircle2, ChevronDown, ChevronUp, Coins, Sparkles, X, Heart, Star } from 'lucide-react';
 import { db } from '../db';
 import { getCommunityState } from '../lib/communityState';
 import { awardDailyQuestProgress, createDailyQuests, type DailyQuestSnapshot } from '../lib/dailyQuests';
@@ -21,7 +21,7 @@ function PookieCelebration() {
   </svg>;
 }
 
-export default function DailyQuestsWidget() {
+export default function DailyQuestsWidget({ onClose }: { onClose: () => void }) {
   const [date, setDate] = useState(localDateKey);
   const [snapshot, setSnapshot] = useState<DailyQuestSnapshot>({ entries: [], water: [], favorites: [], workouts: [], steps: 0, actions: [] });
   const [loaded, setLoaded] = useState(false);
@@ -87,7 +87,10 @@ export default function DailyQuestsWidget() {
   const visibleTasks = expanded ? tasks : tasks.slice(0, 3);
   const bestScore = Math.max(completed, community.dailyScores[date] ?? 0);
 
-  return <>
+  return <div className="quest-drawer-backdrop" onClick={onClose}>
+    <aside className="quest-side-drawer" role="dialog" aria-modal="true" aria-label="Pookie und Daily Quests" onClick={event => event.stopPropagation()}>
+      <div className="quest-drawer-header"><div><span className="eyebrow">DEIN TÄGLICHER BEGLEITER</span><h2>Dein Tag mit Pookie</h2></div><button type="button" className="icon-quiet" aria-label="Schließen" onClick={onClose}><X size={20}/></button></div>
+      <section className="quest-pookie-wellbeing"><div className="quest-pookie-avatar"><PookieCelebration/></div><div className="quest-pookie-copy"><span className="eyebrow">POOKIES WOHLBEFINDEN</span><b>{completed >= 7 ? 'Pookie ist richtig glücklich!' : completed >= 3 ? 'Pookie fühlt sich gut!' : 'Pookie freut sich auf dich!'}</b><p>{completed > 0 ? `Du hast heute ${completed} von 10 Aufgaben geschafft. Jeder kleine Schritt zählt.` : 'Starte ganz entspannt. Schon eine kleine Aufgabe macht Pookie glücklich.'}</p><div className="quest-pookie-stats"><span><Sparkles size={13}/>{community.xp} XP</span><span><Star size={13}/>{community.coins} Coins</span><span><Heart size={13}/>{bestScore}/10</span></div></div></section>
     <section className="card daily-quests-card" data-pookalories-tour="daily-quests">
       <div className="daily-quests-heading">
         <div><span className="eyebrow">KLEINE SCHRITTE, GROSSE ERFOLGE</span><h2>Deine Daily Quests</h2><p>Erledige kleine Aufgaben in deinem Tempo. Kein Kalorien- oder Gewichts-Druck.</p></div>
@@ -106,6 +109,7 @@ export default function DailyQuestsWidget() {
         {expanded ? <>Weniger anzeigen <ChevronUp size={15}/></> : <>Alle 10 Aufgaben anzeigen <ChevronDown size={15}/></>}
       </button>
     </section>
+    </aside>
     {achievement && <div className="quest-achievement-overlay" role="status" aria-live="polite">
       <div className="quest-achievement-card">
         <div className="quest-achievement-spark quest-spark-one">✦</div><div className="quest-achievement-spark quest-spark-two">✧</div>
@@ -114,5 +118,5 @@ export default function DailyQuestsWidget() {
         <Sparkles className="quest-achievement-glow" size={22}/>
       </div>
     </div>}
-  </>;
+  </div>;
 }
