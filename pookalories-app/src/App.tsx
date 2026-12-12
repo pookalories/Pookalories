@@ -42,7 +42,7 @@ const fmt = (n: number) => Math.round(n).toLocaleString('de-DE');
 const mealTypes: MealType[] = ['Frühstück', 'Mittagessen', 'Abendessen', 'Snack'];
 const initialTotals: DailyTotals = { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0 };
 
-type Page = 'dashboard' | 'diary' | 'recipes' | 'foods' | 'progress' | 'training' | 'ai' | 'settings' | 'calculator' | 'mascot' | 'friends' | 'meal-detail';
+type Page = 'dashboard' | 'diary' | 'more' | 'recipes' | 'foods' | 'progress' | 'training' | 'ai' | 'settings' | 'calculator' | 'mascot' | 'friends' | 'meal-detail';
 type RecipeIdea = { meal: MealType; title: string; description: string; prepMinutes: number; kcal: number; proteinG: number; carbsG: number; fatG: number; ingredients: string[]; steps: string[]; flexibleTip: string; isVegan?: boolean; featuredVegan?: boolean };
 type MealSuggestionLookup = { status: 'loading' | 'done' | 'error'; products: FoodProduct[]; message?: string };
 type ExternalExercise = { id: number; name: string; description: string; category: string; muscles: string[]; secondaryMuscles: string[]; equipment: string[]; imageUrl?: string; videoUrl?: string; license: string; licenseUrl?: string; author: string; source: 'wger' };
@@ -99,7 +99,7 @@ function getRecipeRotation(now: Date) {
   const countdown = [hours, minutes, rest].map(value => String(value).padStart(2, '0')).join(':');
   return { meal, nextMeal, countdown };
 }
-const pageTitles: Record<Page, string> = { dashboard: 'Dashboard', diary: 'Tagebuch', recipes: 'Rezeptideen', foods: 'Lebensmittel', progress: 'Activity', training: 'Trainingsplan', ai: 'Pookie AI', settings: 'Einstellungen', calculator: 'Kalorienbedarf', mascot: 'Pookie & Aufgaben', friends: 'Freunde', 'meal-detail': 'Mahlzeit im Überblick' };
+const pageTitles: Record<Page, string> = { dashboard: 'Dashboard', diary: 'Tagebuch', more: 'Mehr entdecken', recipes: 'Rezeptideen', foods: 'Lebensmittel', progress: 'Activity', training: 'Trainingsplan', ai: 'Pookie AI', settings: 'Einstellungen', calculator: 'Kalorienbedarf', mascot: 'Pookie & Aufgaben', friends: 'Freunde', 'meal-detail': 'Mahlzeit im Überblick' };
 
 function Pookie({ size = 54 }: { size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 64 64" role="img" aria-label="Pookie-Maskottchen">
@@ -948,13 +948,10 @@ function App() {
   }, [page, pendingCaptureAction]);
 
   const navItems: { id: Page; label: string; icon: typeof House }[] = [
-    { id: 'dashboard', label: 'Dashboard', icon: House }, { id: 'diary', label: 'Tagebuch', icon: BookOpen },
-    { id: 'recipes', label: 'Rezeptideen', icon: ChefHat }, { id: 'mascot', label: 'Pookie & Shop', icon: Heart },
-    { id: 'friends', label: 'Freunde', icon: Users }, { id: 'foods', label: 'Lebensmittel', icon: Search },
-    { id: 'training', label: 'Training', icon: Dumbbell }, { id: 'progress', label: 'Activity', icon: Activity },
-  ];
-  const secondaryItems: { id: Page; label: string; icon: typeof House }[] = [
-    { id: 'ai', label: 'Pookie AI', icon: Bot }, { id: 'settings', label: 'Einstellungen', icon: Settings },
+    { id: 'dashboard', label: 'Home', icon: House },
+    { id: 'diary', label: 'Tagebuch', icon: BookOpen },
+    { id: 'progress', label: 'Fortschritt', icon: Activity },
+    { id: 'more', label: 'Mehr', icon: Menu },
   ];
   const dateLabel = dayLabel(selectedDate);
   const greeting = new Date().getHours() < 11 ? 'Guten Morgen' : new Date().getHours() < 18 ? 'Hallo' : 'Guten Abend';
@@ -1077,18 +1074,18 @@ function App() {
   return <div className="app-shell">
     <aside data-pookalories-tour="navigation-sidebar" className={`sidebar ${mobileMenuOpen ? 'sidebar-open' : ''}`}>
       <div className="brand"><div className="brand-mark"><img src={pookieLogo} alt="" /></div><div><b>Pooka<span>lories</span></b><small>YOUR HEALTH COMPANION</small></div></div>
-      <div className="nav-group"><div className="nav-label">WORKSPACE</div>{navItems.map(item => <NavButton key={item.id} active={page === item.id} icon={item.icon} label={item.label} onClick={() => { setPage(item.id); setMobileMenuOpen(false); }}/>)}</div>
-      <div className="nav-group"><div className="nav-label">ASSISTENT</div>{secondaryItems.map(item => <NavButton key={item.id} active={page === item.id} icon={item.icon} label={item.label} onClick={() => { setPage(item.id); setMobileMenuOpen(false); }}/>)}</div>
+      <div className="nav-group"><div className="nav-label">MENÜ</div>{navItems.map(item => <NavButton key={item.id} active={page === item.id || (item.id === 'more' && page !== 'dashboard' && page !== 'diary' && page !== 'progress')} icon={item.icon} label={item.label} onClick={() => { setPage(item.id); setMobileMenuOpen(false); }}/>)}</div>
       <div className="sidebar-bottom"><div className="mascot-note"><Pookie size={48}/><div><b>Hey, Pookie!</b><p>Schön, dass du heute dabei bist.</p></div></div><div className="free-note"><Heart size={13}/> Kostenlos. Ohne Premium-Stufen.</div></div>
     </aside>
     {mobileMenuOpen && <button className="mobile-scrim" aria-label="Menü schließen" onClick={() => setMobileMenuOpen(false)}/>}
     <main className="main-area">
       <div className="layout-spacer layout-spacer-top" aria-hidden="true" />
       <header className="topbar" data-pookalories-tour="header"><div className="heading-wrap"><button className="mobile-menu-button" aria-label="Menü öffnen" onClick={() => setMobileMenuOpen(true)}><Menu size={20}/></button><div><h1>{page === 'dashboard' ? `${greeting} 👋` : pageTitles[page]}</h1><p>{page === 'dashboard' ? `Dein Überblick für ${dateLabel}` : dateLabel}</p></div></div>
-        <div className="top-actions"><button className="icon-button" onClick={() => void changeTheme(theme === 'dark' ? 'light' : 'dark')} aria-label="Farbschema umschalten">{theme === 'dark' ? <Sun size={18}/> : <Moon size={18}/>}</button><div className="profile-avatar">P</div></div>
+        <div className="top-actions">{page === 'dashboard' ? <><button className="dashboard-shortcut" onClick={() => setPage('friends')} aria-label="Freundesranking öffnen"><Users size={19}/><span>Ranking</span></button><button className="dashboard-shortcut mascot-shortcut" onClick={() => setPage('mascot')} aria-label="Pookies Wohlbefinden öffnen"><Heart size={19}/><span>Pookie</span></button></> : <button className="icon-button" onClick={() => void changeTheme(theme === 'dark' ? 'light' : 'dark')} aria-label="Farbschema umschalten">{theme === 'dark' ? <Sun size={18}/> : <Moon size={18}/>}</button>}<div className="profile-avatar">P</div></div>
       </header>
       <div className={page === 'settings' ? 'auth-panel-visible' : 'auth-panel-hidden'}><AuthPanel/></div>
       {page === 'dashboard' && <><WeekCalendar selectedDate={selectedDate} trackedDates={trackedDates} onSelect={setSelectedDate} onToday={() => setSelectedDate(today())}/><DailyQuestsWidget/></>}
+      {page === 'more' && <MoreHub onNavigate={setPage}/>} 
       {page === 'dashboard' && <Dashboard layout={dashboardLayout} profile={profile} totals={totals} entries={entries} workouts={workoutsForDay} water={waterToday} waterBottles={waterEntries.length} onNavigate={setPage} onAddWater={addWater} onQuickAdd={() => setPage('diary')} onOpenMeal={(mealType) => { setSelectedMeal(mealType); setPage('meal-detail'); }} recipes={visibleRecipeIdeas} recipesLoading={recipeLoading} recipesError={recipeError} onRecipes={() => setPage('recipes')} onUseRecipe={useRecipeIdea}/>}
       {page === 'meal-detail' && <MealDetailPage meal={selectedMeal} selectedDate={selectedDate} entries={entries.filter(entry => entry.meal === selectedMeal)} onBack={() => setPage('dashboard')} onAddDescribed={() => { setMeal(selectedMeal); setMealDescription(''); setPage('diary'); }} onAddFood={() => { setMeal(selectedMeal); setSearchText(''); setPage('foods'); }} onDelete={deleteEntry}/>}
       {page === 'diary' && <DiaryPage selectedDate={selectedDate} recentEntryId={recentEntryId} entries={entries} totals={totals} onDelete={deleteEntry} onAdd={() => setPage('foods')} mealDescription={mealDescription} setMealDescription={value => { mealAnalysisRequest.current += 1; setMealAiAnalyzing(false); setMealDescription(value); setMealEstimate(null); setMealSuggestionLookups({}); setMealAiMessage(''); }} meal={meal} setMeal={setMeal} estimate={mealEstimate} onAnalyze={analyzeMealDescription} analyzing={mealAiAnalyzing} aiMessage={mealAiMessage} onUpdateComponent={updateEstimatedComponent} onSaveEstimatedMeal={addEstimatedMealToDiary} suggestions={mealSuggestionLookups} onSearchUnknown={searchUnknownMealTerm} onUseSuggestion={useUnknownMealSuggestion} photoPreview={mealPhotoPreview} onPhotoSelected={analyzeMealPhoto} onClearPhoto={() => setMealPhotoPreview('')} onBarcodeDetected={handleBarcodeDetected}/>}
@@ -1103,7 +1100,13 @@ function App() {
       {page === 'settings' && <SettingsPage profile={profile} onSave={updateProfile} theme={theme} onTheme={changeTheme} onExport={exportData} onImport={importData} aiApiKey={getAiApiKey()} onSaveAiApiKey={saveGeminiKeyForAccount} dashboardLayout={dashboardLayout} onDashboardLayout={changeDashboardLayout}/>}
       <div className="layout-spacer layout-spacer-bottom" aria-hidden="true" />
     </main>
-    <nav className="mobile-nav" data-pookalories-tour="navigation-mobile">{[{id:'dashboard' as Page,label:'Home',icon:House},{id:'diary' as Page,label:'Tagebuch',icon:BookOpen},{id:'training' as Page,label:'Training',icon:Dumbbell},{id:'progress' as Page,label:'Activity',icon:Activity},{id:'foods' as Page,label:'Suche',icon:Search}] .map(item => { const Icon = item.icon; return <button key={item.id} className={page === item.id ? 'active' : ''} onClick={() => setPage(item.id)}><Icon size={19}/><span>{item.label}</span></button>; })}</nav>
+    <nav className="mobile-nav" data-pookalories-tour="navigation-mobile">
+      <button className={page === 'dashboard' ? 'active' : ''} onClick={() => setPage('dashboard')}><House size={20}/><span>Home</span></button>
+      <button className={page === 'diary' ? 'active' : ''} onClick={() => setPage('diary')}><BookOpen size={20}/><span>Tagebuch</span></button>
+      <button className="mobile-nav-add" aria-label="Mahlzeit hinzufügen" onClick={() => setQuickActionsOpen(value => !value)}><Plus size={27}/></button>
+      <button className={page === 'progress' ? 'active' : ''} onClick={() => setPage('progress')}><Activity size={20}/><span>Fortschritt</span></button>
+      <button className={page === 'more' || !['dashboard','diary','progress'].includes(page) ? 'active' : ''} onClick={() => setPage('more')}><Menu size={20}/><span>Mehr</span></button>
+    </nav>
     {quickActionsOpen && <button className="quick-launcher-scrim" aria-label="Schnellmenü schließen" onClick={() => setQuickActionsOpen(false)}/>}
     <div className={'quick-launcher ' + (quickActionsOpen ? 'is-open' : '')}>
       {quickActionsOpen && <div className="quick-launcher-menu" role="menu" aria-label="Schnellaktionen">
@@ -1547,6 +1550,28 @@ function SettingsPage({ profile, onSave, theme, onTheme, onExport, onImport, aiA
       <div className="dashboard-layout-options">{([{id:'balanced',label:'Ausgewogen',description:'Kalorien und Mahlzeiten links, Tagesinfos rechts.'},{id:'compact',label:'Kompakt',description:'Alle Karten in einem dichten Raster mit weniger Scrollen.'},{id:'focus',label:'Fokus',description:'Große Hauptkarten und Zusatzinfos in eigenen Reihen.'}] as {id:DashboardLayout;label:string;description:string}[]).map(item=><button type="button" key={item.id} className={'dashboard-layout-choice'+(dashboardLayout===item.id?' selected':'')} aria-pressed={dashboardLayout===item.id} onClick={()=>onDashboardLayout(item.id)}><span className={'layout-preview layout-preview-'+item.id}><i/><i/><i/><i/><i/></span><b>{item.label}</b><small>{item.description}</small><span className="layout-choice-status">{dashboardLayout===item.id?'Ausgewählt':'Layout auswählen'}</span></button>)}</div>
     </section>
     <section className="card"><CardHeader title="Deine Daten"/><p className="settings-copy">Deine Einträge liegen auf diesem Gerät im Browser-Speicher (IndexedDB). Erstelle regelmäßig ein Backup, um Datenverlust bei einem Geräte- oder Browserwechsel zu vermeiden.</p><div className="backup-actions"><button className="secondary-button" onClick={() => void onExport()}><ArrowDownToLine size={16}/> Backup exportieren</button><label className="secondary-button file-label">Backup importieren<input type="file" accept="application/json" onChange={e => void onImport(e.target.files?.[0])}/></label></div><p className="source-note">Deine Einträge werden lokal gespeichert und bei Anmeldung automatisch mit deinem E-Mail-Konto synchronisiert. Beim Wechsel des Kontos werden die Daten des jeweiligen Kontos geladen; lokale Werte eines anderen Kontos werden nicht übernommen.</p></section>
+  </div>;
+}
+function MoreHub({ onNavigate }: { onNavigate: (page: Page) => void }) {
+  const groups: { title: string; items: { page: Page; title: string; description: string; icon: LucideIcon }[] }[] = [
+    { title: 'Ernährung', items: [
+      { page: 'recipes', title: 'Rezeptideen', description: 'Neue Ideen passend zu deinen Zielen', icon: ChefHat },
+      { page: 'foods', title: 'Lebensmittel', description: 'Suchen, scannen und Favoriten verwalten', icon: Search },
+      { page: 'calculator', title: 'Kalorienbedarf', description: 'Tagesziel und Makros berechnen', icon: Activity },
+    ]},
+    { title: 'Aktivität & Motivation', items: [
+      { page: 'training', title: 'Trainingsplan', description: 'Einheiten planen und protokollieren', icon: Dumbbell },
+      { page: 'mascot', title: 'Pookie & Quests', description: 'Wohlbefinden, Aufgaben und Shop', icon: Heart },
+      { page: 'friends', title: 'Freunde & Ranking', description: 'Gemeinsam Fortschritte verfolgen', icon: Users },
+    ]},
+    { title: 'Persönlich', items: [
+      { page: 'ai', title: 'Pookie AI', description: 'Fragen und Unterstützung im Alltag', icon: Bot },
+      { page: 'settings', title: 'Einstellungen', description: 'Ziele, Darstellung und Datensicherung', icon: Settings },
+    ]},
+  ];
+  return <div className="more-hub page-content">
+    <div className="more-hub-intro"><span className="eyebrow">ALLES AN EINEM ORT</span><h2>Was möchtest du machen?</h2><p>Die wichtigsten Bereiche sind hier übersichtlich zusammengefasst.</p></div>
+    {groups.map(group => <section className="more-hub-group" key={group.title}><h3>{group.title}</h3><div className="more-hub-grid">{group.items.map(item => { const Icon = item.icon; return <button type="button" className="more-hub-item" key={item.page} onClick={() => onNavigate(item.page)}><span className="more-hub-icon"><Icon size={20}/></span><span className="more-hub-copy"><b>{item.title}</b><small>{item.description}</small></span><ChevronRight size={17}/></button>; })}</div></section>)}
   </div>;
 }
 function NumberSetting({ label, unit, value, onChange, disabled = false }: { label: string; unit: string; value: number; onChange: (v: number) => void; disabled?: boolean }) { return <label className="number-setting"><span>{label}</span><div><input type="number" min="0" value={value} disabled={disabled} onChange={e => onChange(Number(e.target.value))}/><small>{unit}</small></div></label>; }
