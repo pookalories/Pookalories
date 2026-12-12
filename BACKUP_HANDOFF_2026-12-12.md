@@ -20,14 +20,16 @@ Backup-Branch: `backup/2026-12-12-priority-work-82ee517`
 ## CI-Status
 Workflow-Run: 49002516587
 URL: https://github.com/pookalories/Pookalories/actions/runs/49002516587
-- Parser-/Fitness-/Daily-Quest-Tests: erfolgreich
+- Parser-/Fitness-/Daily-Quest-Tests: 30/30 erfolgreich
 - Backend-Syntaxprüfung: erfolgreich
 - TypeScript-/Vite-Web-Build: erfolgreich
 - GitHub Pages: erfolgreich
-- Android-APK-Build: zum Zeitpunkt des Backups noch in Bearbeitung; keine APK aus diesem Run bestätigt.
+- Android-APK-Build: erfolgreich
+- Artifact-ID: 16629150768 (Pookalories-dashboard-test-build)
+- APK: `Pookalories-0.10.9-priority-updates.apk` (aus dem Artifact extrahiert; lokaler Download-Link im Chat)
 
 ## Offene Prüfungen
-1. Android-Build erfolgreich abschließen und neue APK extrahieren.
+1. Neue APK auf echtem Android-Gerät starten und die Änderungen praktisch testen.
 2. Rezeptgenerator mit echtem Gemini-Key testen; Fehlerantwort und sieben vollständige Rezepte verifizieren.
 3. Parser mit Kontextfällen (Markennamen, zusammengesetzte Gerichte, Tippfehler) mit echtem Gemini-Key testen.
 4. Einstellungen und Dashboard-Layouts auf Desktop und Android prüfen.
