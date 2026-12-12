@@ -10,7 +10,7 @@ const config: CapacitorConfig = {
       appId: 'de.pookalories.app',
       autoUpdate: 'off',
       appReadyTimeout: 20000,
-      version: '0.10.8',
+      version: '0.10.9',
       resetWhenUpdate: false,
     },
   },
