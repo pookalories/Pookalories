@@ -264,7 +264,7 @@ function App() {
   const visibleRecipeIdeas = recipeIdeas.length ? recipeIdeas : (veganOnly ? fallbackVeganRecipes : fallbackRecipes);
   const rotation = getRecipeRotation(clockNow);
   const veganFeature = getDailyVeganFeature(rotation.meal, today());
-  const recipesForPage = [veganFeature, ...visibleRecipeIdeas.filter(item => item.title !== veganFeature.title && (!veganOnly || item.isVegan))].slice(0, 7);
+  const recipesForPage = [veganFeature, ...visibleRecipeIdeas.filter(item => !veganOnly || item.isVegan)];
 
   async function refreshSavedFoods() {
     setSavedFoods(await getSavedFoods());
@@ -1385,7 +1385,7 @@ function RecipesPage({ recipes, loading, error, expanded, onToggle, onRefresh, o
       <label className="vegan-switch"><input type="checkbox" checked={veganOnly} onChange={event => onVeganOnlyChange(event.target.checked)}/><span className="vegan-switch-track"/><b>Nur vegane Rezepte</b></label>
       <button className="primary-button" onClick={onRefresh} disabled={loading}><RefreshCw size={15} className={loading ? 'spin-icon' : ''}/>{loading ? 'Neue Ideen …' : 'Neue Ideen'}</button>
     </div>
-    <p className="recipes-rotation-note">Ein einfaches veganes Haushaltsgericht ist in jeder Tagesrotation dabei. Öffne ein Rezept für genaue Zutatenmengen und die Schritt-für-Schritt-Anleitung.</p>
+    <p className="recipes-rotation-note">Pookie erstellt sieben KI-Rezepte. Die vegane Tagesidee wird zusätzlich angezeigt. Öffne ein Rezept für Zutaten und Zubereitung.</p>
     {loading && <div className="recipe-loading" role="status"><Sparkles size={16}/> Pookie erstellt sieben passende Ideen. Die Basisrezepte bleiben währenddessen verfügbar …</div>}
     {error && <div className="recipe-error"><span>{error}</span><button className="text-action" onClick={onRefresh}>Erneut versuchen</button></div>}
     <div className="recipe-grid">{recipes.map(recipe => { const isOpen = expanded.includes(recipe.title); return <section className={'card recipe-card' + (recipe.featuredVegan ? ' recipe-vegan-feature' : '')} key={recipe.title}>
