@@ -155,3 +155,42 @@ jobs:
             pookalories-app/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
+
+      - name: Create automatic source backup
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        run: |
+          DATE="$(date -u +'%Y-%m-%d')"
+          SHORT_SHA="${GITHUB_SHA:0:7}"
+          BACKUP_BRANCH="backup/${DATE}-run-${GITHUB_RUN_ID}-${SHORT_SHA}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --create "$BACKUP_BRANCH" "$GITHUB_SHA"
+          cat > "BACKUP_HANDOFF_${DATE}.md" <<EOF
+          # Pookalories – automatischer Backup-Checkpoint
+
+          - Datum: ${DATE}
+          - Main-Commit: ${GITHUB_SHA}
+          - Workflow-Run: https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}
+          - Ergebnis: Tests, Backend-Syntax, Web-Build, Pages und Android-APK-Build erfolgreich.
+          - Artefakt: Pookalories-dashboard-test-build (siehe Workflow-Run).
+
+          ## Zuletzt gesicherter Projektstand
+          - Rezeptgenerator mit sieben vollständigen Rezepten und sieben lokalen Fallback-Rezepten.
+          - Gemini-Kontextprüfung für den gesamten Freitext-Parser.
+          - Gesperrte Einstellungen mit explizitem Bearbeiten-Modus und Gemini-Sicherheitsabfrage.
+          - Drei optisch unterschiedliche Dashboard-Layouts.
+          - Visuelles Freunde-Ranking-Podium.
+          - Schritt-Daten über Health Connect (Android); Apple HealthKit-Codepfad vorbereitet, iOS-Build noch nicht eingerichtet.
+          - Renpho ohne direkte API-Anbindung; mögliche Datenweitergabe über Gesundheitsplattformen prüfen.
+
+          ## Nächste Prüfungen
+          - Rezeptgenerator und Parser mit echtem Gemini-Key praktisch testen.
+          - Einstellungen, Layouts und Ranking auf echten Bildschirmgrößen prüfen.
+          - Health Connect mit einer tatsächlichen Schrittquelle testen.
+          - Cloud-Synchronisierung unverändert lassen, solange sie zuverlässig funktioniert.
+          EOF
+          git add "BACKUP_HANDOFF_${DATE}.md"
+          git commit -m "docs: automatic Pookalories backup checkpoint ${DATE} ${SHORT_SHA}"
+          git push origin "$BACKUP_BRANCH"
+          echo "Created backup branch: $BACKUP_BRANCH"
