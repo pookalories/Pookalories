@@ -1213,3 +1213,14 @@ button,input,textarea,select{max-width:100%}
   .top-actions .profile-avatar{display:none}
 }
 @media(prefers-reduced-motion:reduce){.dashboard-shortcut,.more-hub-item{transition:none}}
+
+.pookie-wellbeing-card{width:100%;display:flex;align-items:center;justify-content:space-between;gap:14px;text-align:left;color:var(--text);cursor:pointer;transition:transform .18s ease,border-color .18s ease,background .18s ease}
+.pookie-wellbeing-card:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--purple) 42%,var(--line));background:var(--purple-soft)}
+.pookie-wellbeing-copy{display:grid;gap:7px;min-width:0}
+.pookie-wellbeing-copy h2{margin:0;font-size:14px}
+.pookie-wellbeing-copy p{margin:0;color:var(--muted);font-size:10px;line-height:1.55}
+.pookie-wellbeing-stats{display:flex;flex-wrap:wrap;gap:7px}
+.pookie-wellbeing-stats span{display:inline-flex;align-items:center;gap:4px;padding:5px 8px;border-radius:9px;background:var(--bg);color:var(--muted);font-size:9px;font-weight:700}
+.pookie-wellbeing-stats svg{color:var(--purple)}
+.pookie-wellbeing-copy>small{display:flex;align-items:center;gap:3px;color:var(--purple);font-size:9px;font-weight:750}
+@media(prefers-reduced-motion:reduce){.pookie-wellbeing-card{transition:none}}
