@@ -3,6 +3,7 @@ import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import rateLimit from 'express-rate-limit';
+import { createHash } from 'node:crypto';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -278,6 +279,9 @@ app.get('/api/foods/barcode/:barcode', offLimiter, async (req, res) => {
   }
 });
 
+const mealEstimateCache = new Map();
+const MEAL_ESTIMATE_CACHE_TTL_MS = 10 * 60 * 1000;
+
 const aiLimiter = rateLimit({
   windowMs: 60_000,
   limit: Number(process.env.AI_REQUESTS_PER_MINUTE || 8),
@@ -491,6 +495,10 @@ app.post('/api/ai/meal-estimate', aiLimiter, async (req, res) => {
   if (!aiClient) {
     return res.status(503).json({ error: 'Bitte hinterlege zuerst deinen persönlichen Google Gemini API-Key in den Einstellungen.' });
   }
+  const cacheKey = createHash('sha256').update(aiClient.apiKey).update('\0').update(text.toLocaleLowerCase('de-DE').replace(/\s+/g, ' ')).digest('hex');
+  const cached = mealEstimateCache.get(cacheKey);
+  if (cached && Date.now() - cached.savedAt < MEAL_ESTIMATE_CACHE_TTL_MS) return res.json(cached.data);
+  if (cached) mealEstimateCache.delete(cacheKey);
   const localUnmatched = Array.isArray(req.body?.unmatched)
     ? [...new Set(req.body.unmatched.slice(0, 30).map(item => String(item).trim().slice(0, 80)).filter(Boolean))]
     : [];
@@ -508,14 +516,13 @@ app.post('/api/ai/meal-estimate', aiLimiter, async (req, res) => {
           content: [
             'Du bist die präzise Lebensmittel- und Portionsanalyse für die Ernährungs-App Pookalories. Antworte ausschließlich als JSON gemäß dem vorgegebenen JSON-Schema.',
             'Analysiere den gesamten deutschen Freitext und finde ALLE tatsächlich gegessenen Lebensmittel und Zutaten, einschließlich Zutaten in zusammengesetzten Gerichten, Belägen, Soßen, Beilagen und Getränken.',
-            'Prüfe den gesamten Satz im Zusammenhang und kontrolliere ausdrücklich auch die lokalen Treffer. Die lokale Erkennung ist eine erste Näherung und kann Produktnamen aufteilen oder falsch zuordnen.',
-            'Füge lokal erkannte Lebensmittel NICHT erneut als zusätzliche Komponente hinzu und ändere ihre Mengen nicht. Wenn ein lokaler Treffer aber eindeutig nur ein Teil eines Markennamens oder Produktnamens ist, gib in renamedDetected den exakten lokalen detectedName und den vollständigen, kontextuell korrekten Produktnamen zurück. Beispiel: lokaler Treffer „Energy Drink“, Text „Kong Strong Energy Drink“ → benenne exakt „Energy Drink“ in „Kong Strong Energy Drink“ um. Erfinde keine Marke und benenne nur bei eindeutiger Übereinstimmung um.',
+            'Analysiere den gesamten Satz eigenständig. Es gibt keine lokale Voraberkennung, auf die du dich verlassen sollst. Gruppiere zusammengehörige Wörter und vollständige Markennamen zu einem Lebensmittel, erkenne Tippfehler und umgangssprachliche Produktnamen anhand des Kontexts.',
             'Finde zusätzlich alle tatsächlich gegessenen, noch nicht erkannten Lebensmittel. Achte besonders auf zusammengesetzte Gerichte: Wenn ein Gericht wie Döner, Burger, Pizza, Sandwich oder Wrap genannt wird und seine Füllungen/Zutaten bereits einzeln erkannt wurden, zähle nicht zusätzlich das komplette Gericht. Wenn das komplette Gericht noch nicht erkannt wurde, gib entweder das Gericht als Ganzes ODER seine einzelnen Bestandteile aus, niemals beides.',
             'Wenn eine Zubereitungsform wie Rührei, Omelett oder Porridge nur die Zubereitung einer bereits erkannten Zutat beschreibt, füge nicht zusätzlich eine zweite Portion desselben Grund-Lebensmittels hinzu.',
             'Ignoriere reine Zubereitungswörter, Adjektive, Mahlzeitenamen und Gewürze ohne relevante Menge. Erkenne umgangssprachliche Namen, Flexionen, Tippfehler, phonetische Schreibweisen und Markennamen, aber erfinde keine Marke. Interpretiere „hafer cusine“ beispielsweise als Hafer-Cuisine, sofern der Kontext eindeutig ist.',
             'Leite Mengen aus konkreten Angaben ab. Nutze realistische typische Portionsgrößen nur, wenn keine Menge genannt ist. Berücksichtige Wörter wie groß, klein, etwas, Schuss, Scheibe, Stück, Becher, Schüssel und Teller.',
             'Gib Nährwerte pro 100 g als plausible Durchschnittswerte an. Bei Flüssigkeiten rechne ml näherungsweise in g um. Werte sind Schätzungen, keine Produktetikett-Daten.',
-            'Die lokalen unbekannten Wörter stehen separat im Feld localUnmatched. Prüfe jedes davon. Wenn du es als Tippfehler, Flexion oder Schreibvariante einer von dir erkannten Zutat identifizierst, gib den ursprünglichen Wortlaut exakt in resolvedUnmatched zurück. Wenn es eine weitere erkennbare Zutat ist, ergänze sie in components und markiere den ursprünglichen Begriff ebenfalls als resolvedUnmatched. Wenn es nicht sicher identifizierbar ist, gib es in unmatched zurück. Lass niemals eine erkennbare Zutat stillschweigend weg.',
+            'Gib unmatched nur für Begriffe zurück, die du auch im vollständigen Satz nicht sicher identifizieren kannst. resolvedUnmatched bleibt leer, da keine lokale Voraberkennung stattfindet.',
             'Keine doppelten Zutaten. Keine Lebensmittel hinzufügen, die nicht ausdrücklich oder eindeutig im Text enthalten sind. Maximal 15 zusätzliche Bestandteile.',
             'Gib renamedDetected als leeres Array zurück, wenn keine lokalen Treffer eindeutig umbenannt werden müssen. confidencePercent ist eine vorsichtige Schätzzahl von 35 bis 78; bei generischen Gerichten oder unklarer Menge niedriger. Keine Scheingenauigkeit.',
           ].join(' '),
@@ -540,10 +547,16 @@ app.post('/api/ai/meal-estimate', aiLimiter, async (req, res) => {
       const name = String(item?.name || '').trim().slice(0, 100);
       return detectedName && name ? [{ detectedName, name }] : [];
     }) : [];
-    return res.json({ components, unmatched, resolvedUnmatched, renamedDetected });
+    const responseData = { components, unmatched, resolvedUnmatched, renamedDetected };
+    mealEstimateCache.set(cacheKey, { savedAt: Date.now(), data: responseData });
+    if (mealEstimateCache.size > 500) {
+      const oldestKey = mealEstimateCache.keys().next().value;
+      if (oldestKey) mealEstimateCache.delete(oldestKey);
+    }
+    return res.json(responseData);
   } catch (error) {
     console.error('Pookalories meal estimate failed:', error?.message || error);
-    const failure = getAiFailure(error, 'Die KI-Erkennung ist fehlgeschlagen. Die lokale Erkennung bleibt verfügbar.');
+    const failure = getAiFailure(error, 'Die Gemini-Erkennung ist fehlgeschlagen. Bitte versuche es später erneut.');
     return res.status(failure.status).json({ error: failure.message });
   }
 });
