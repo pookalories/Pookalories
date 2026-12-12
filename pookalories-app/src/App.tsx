@@ -42,7 +42,7 @@ const fmt = (n: number) => Math.round(n).toLocaleString('de-DE');
 const mealTypes: MealType[] = ['Frühstück', 'Mittagessen', 'Abendessen', 'Snack'];
 const initialTotals: DailyTotals = { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0 };
 
-type Page = 'dashboard' | 'diary' | 'recap' | 'more' | 'recipes' | 'foods' | 'progress' | 'training' | 'ai' | 'settings' | 'calculator' | 'mascot' | 'friends' | 'meal-detail';
+type Page = 'dashboard' | 'diary' | 'recap' | 'more' | 'recipes' | 'foods' | 'progress' | 'training' | 'ai' | 'settings' | 'calculator' | 'mascot' | 'friends' | 'meal-detail' | 'photo-analysis';
 type RecipeIdea = { meal: MealType; title: string; description: string; prepMinutes: number; kcal: number; proteinG: number; carbsG: number; fatG: number; ingredients: string[]; steps: string[]; flexibleTip: string; isVegan?: boolean; featuredVegan?: boolean };
 type MealSuggestionLookup = { status: 'loading' | 'done' | 'error'; products: FoodProduct[]; message?: string };
 type ExternalExercise = { id: number; name: string; description: string; category: string; muscles: string[]; secondaryMuscles: string[]; equipment: string[]; imageUrl?: string; videoUrl?: string; license: string; licenseUrl?: string; author: string; source: 'wger' };
@@ -99,7 +99,7 @@ function getRecipeRotation(now: Date) {
   const countdown = [hours, minutes, rest].map(value => String(value).padStart(2, '0')).join(':');
   return { meal, nextMeal, countdown };
 }
-const pageTitles: Record<Page, string> = { dashboard: 'Dashboard', diary: 'Tagebuch', recap: 'Tagesrückblick', more: 'Mehr entdecken', recipes: 'Rezeptideen', foods: 'Lebensmittel', progress: 'Activity', training: 'Trainingsplan', ai: 'Pookie AI', settings: 'Einstellungen', calculator: 'Kalorienbedarf', mascot: 'Pookie & Aufgaben', friends: 'Freunde', 'meal-detail': 'Mahlzeit im Überblick' };
+const pageTitles: Record<Page, string> = { dashboard: 'Dashboard', diary: 'Tagebuch', recap: 'Tagesrückblick', more: 'Mehr entdecken', recipes: 'Rezeptideen', foods: 'Lebensmittel', progress: 'Activity', training: 'Trainingsplan', ai: 'Pookie AI', settings: 'Einstellungen', calculator: 'Kalorienbedarf', 'photo-analysis': 'Mahlzeit per Foto', mascot: 'Pookie & Aufgaben', friends: 'Freunde', 'meal-detail': 'Mahlzeit im Überblick' };
 
 function Pookie({ size = 54 }: { size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 64 64" role="img" aria-label="Pookie-Maskottchen">
@@ -187,9 +187,9 @@ function App() {
   const [weightInput, setWeightInput] = useState('');
   const [chatInput, setChatInput] = useState('');
   const [chatBusy, setChatBusy] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [quickActionsOpen, setQuickActionsOpen] = useState(false);
-  const [pendingCaptureAction, setPendingCaptureAction] = useState<'photo' | 'voice' | 'barcode' | null>(null);
+  const [mealChoiceOpen, setMealChoiceOpen] = useState(false);
+  const [pendingCaptureAction, setPendingCaptureAction] = useState<'voice' | 'barcode' | null>(null);
   const [recipeIdeas, setRecipeIdeas] = useState<RecipeIdea[]>([]);
   const [recipeLoading, setRecipeLoading] = useState(false);
   const [recipeError, setRecipeError] = useState('');
@@ -386,7 +386,7 @@ function App() {
   useEffect(() => {
     let lastBack = 0;
     const listener = CapacitorApp.addListener('backButton', ({ canGoBack }) => {
-      if (mobileMenuOpen) { setMobileMenuOpen(false); return; }
+      if (quickActionsOpen) { setQuickActionsOpen(false); setMealChoiceOpen(false); return; }
       if (page !== 'dashboard') { setPage('dashboard'); return; }
       const now = Date.now();
       if (now - lastBack < 2200) { void CapacitorApp.exitApp(); return; }
@@ -394,7 +394,7 @@ function App() {
       showToast('Zum Beenden noch einmal zurückwischen.');
     });
     return () => { void listener.then(handle => handle.remove()); };
-  }, [page, mobileMenuOpen]);
+  }, [page, quickActionsOpen]);
 
   useEffect(() => { const open=()=>setPage('calculator'); window.addEventListener('pookalories:open-calculator',open); return ()=>window.removeEventListener('pookalories:open-calculator',open); }, []);
   useEffect(() => { if (!toast) return; const timer = window.setTimeout(() => setToast(''), 2600); return () => clearTimeout(timer); }, [toast]);
@@ -655,10 +655,6 @@ function App() {
       setMealAiMessage(estimate.components.length
         ? 'Foto analysiert. Bitte prüfe die erkannten Lebensmittel, Mengen und Nährwerte vor dem Speichern.'
         : 'Auf dem Foto konnten keine Lebensmittel sicher erkannt werden. Du kannst eine Beschreibung ergänzen oder ein anderes Foto aufnehmen.');
-      if (!mealDescription.trim()) {
-        const detectedNames = estimate.components.map(item => item.foodName).join(', ');
-        setMealDescription(detectedNames ? 'Fotoanalyse: ' + detectedNames : 'Fotoanalyse der Mahlzeit');
-      }
     } catch (error) {
       if (requestId !== mealAnalysisRequest.current) return;
       setMealAiMessage((error instanceof Error ? error.message : 'Die Fotoanalyse ist fehlgeschlagen.') + ' Du kannst die Mahlzeit weiterhin beschreiben.');
@@ -914,21 +910,11 @@ function App() {
     catch (e) { showToast(e instanceof Error ? e.message : 'Import fehlgeschlagen.'); }
   }
 
-  function launchQuickAction(action: 'meal' | 'photo' | 'voice' | 'barcode' | 'food') {
-    setQuickActionsOpen(false);
-    setMeal(selectedMeal);
-    if (action === 'meal') {
-      setMealDescription('');
-      setPage('diary');
-      return;
-    }
-    if (action === 'food') {
-      setSearchText('');
-      setPage('foods');
-      return;
-    }
-    setPendingCaptureAction(action);
-    setPage(action === 'barcode' ? 'foods' : 'diary');
+  function launchQuickAction(action: 'meal' | 'photo' | 'voice' | 'barcode') {
+    setQuickActionsOpen(false); setMealChoiceOpen(false); setMeal(selectedMeal);
+    if (action === 'meal') { setMealDescription(''); setPage('diary'); return; }
+    if (action === 'photo') { setMealEstimate(null); setMealPhotoPreview(''); setMealAiMessage(''); setPage('photo-analysis'); return; }
+    setPendingCaptureAction(action); setPage(action === 'barcode' ? 'foods' : 'diary');
   }
 
   useEffect(() => {
@@ -1074,15 +1060,14 @@ function App() {
   </div>;
 
   return <div className="app-shell">
-    <aside data-pookalories-tour="navigation-sidebar" className={`sidebar ${mobileMenuOpen ? 'sidebar-open' : ''}`}>
+    <aside data-pookalories-tour="navigation-sidebar" className="sidebar">
       <div className="brand"><div className="brand-mark"><img src={pookieLogo} alt="" /></div><div><b>Pooka<span>lories</span></b><small>YOUR HEALTH COMPANION</small></div></div>
       <div className="nav-group"><div className="nav-label">MENÜ</div>{navItems.map(item => <NavButton key={item.id} active={page === item.id || (item.id === 'more' && page !== 'dashboard' && page !== 'diary' && page !== 'recap' && page !== 'progress')} icon={item.icon} label={item.label} onClick={() => { setPage(item.id); setMobileMenuOpen(false); }}/>)}</div>
       <div className="sidebar-bottom"><div className="mascot-note"><Pookie size={48}/><div><b>Hey, Pookie!</b><p>Schön, dass du heute dabei bist.</p></div></div><div className="free-note"><Heart size={13}/> Kostenlos. Ohne Premium-Stufen.</div></div>
     </aside>
-    {mobileMenuOpen && <button className="mobile-scrim" aria-label="Menü schließen" onClick={() => setMobileMenuOpen(false)}/>}
     <main className="main-area">
       <div className="layout-spacer layout-spacer-top" aria-hidden="true" />
-      <header className="topbar" data-pookalories-tour="header"><div className="heading-wrap"><button className="mobile-menu-button" aria-label="Menü öffnen" onClick={() => setMobileMenuOpen(true)}><Menu size={20}/></button><div><h1>{page === 'dashboard' ? 'Pookalories' : pageTitles[page]}</h1><p>{page === 'dashboard' ? `Dein Überblick für ${dateLabel}` : dateLabel}</p></div></div>
+      <header className="topbar" data-pookalories-tour="header"><div className="heading-wrap"><div><h1>{page === 'dashboard' ? 'Pookalories' : pageTitles[page]}</h1><p>{page === 'dashboard' ? `Dein Überblick für ${dateLabel}` : dateLabel}</p></div></div>
         <div className="top-actions">{page === 'dashboard' ? <><button className="dashboard-shortcut quest-drawer-trigger" onClick={() => setQuestsOpen(true)} aria-label="Pookie und Daily Quests öffnen"><Sparkles size={18}/><span>Heute</span></button><button className="dashboard-shortcut" onClick={() => setPage('friends')} aria-label="Freundesranking öffnen"><Users size={19}/><span>Ranking</span></button></> : <button className="icon-button" onClick={() => void changeTheme(theme === 'dark' ? 'light' : 'dark')} aria-label="Farbschema umschalten">{theme === 'dark' ? <Sun size={18}/> : <Moon size={18}/>}</button>}<div className="profile-avatar">P</div></div>
       </header>
       <div className={page === 'settings' ? 'auth-panel-visible' : 'auth-panel-hidden'}><AuthPanel/></div>
@@ -1092,6 +1077,7 @@ function App() {
       {page === 'meal-detail' && <MealDetailPage meal={selectedMeal} selectedDate={selectedDate} entries={entries.filter(entry => entry.meal === selectedMeal)} onBack={() => setPage('dashboard')} onAddDescribed={() => { setMeal(selectedMeal); setMealDescription(''); setPage('diary'); }} onAddFood={() => { setMeal(selectedMeal); setSearchText(''); setPage('foods'); }} onDelete={deleteEntry}/>}
       {page === 'recap' && <DailyRecapPage selectedDate={selectedDate} totals={totals} entries={entries} waterBottles={waterEntries.length} workouts={workoutsForDay} onOpenDiary={() => setPage('diary')}/>}
       
+      {page === 'photo-analysis' && <PhotoMealAnalysisPage preview={mealPhotoPreview} analyzing={mealAiAnalyzing} message={mealAiMessage} estimate={mealEstimate} onSelect={analyzeMealPhoto} onSave={addEstimatedMealToDiary} onBack={() => setPage('dashboard')} onReset={() => { mealAnalysisRequest.current += 1; setMealAiAnalyzing(false); setMealEstimate(null); setMealPhotoPreview(''); setMealAiMessage(''); }}/ >}
       {page === 'diary' && <DiaryPage selectedDate={selectedDate} recentEntryId={recentEntryId} entries={entries} totals={totals} onDelete={deleteEntry} onAdd={() => setPage('foods')} mealDescription={mealDescription} setMealDescription={value => { mealAnalysisRequest.current += 1; setMealAiAnalyzing(false); setMealDescription(value); setMealEstimate(null); setMealSuggestionLookups({}); setMealAiMessage(''); }} meal={meal} setMeal={setMeal} estimate={mealEstimate} onAnalyze={analyzeMealDescription} analyzing={mealAiAnalyzing} aiMessage={mealAiMessage} onUpdateComponent={updateEstimatedComponent} onSaveEstimatedMeal={addEstimatedMealToDiary} suggestions={mealSuggestionLookups} onSearchUnknown={searchUnknownMealTerm} onUseSuggestion={useUnknownMealSuggestion} photoPreview={mealPhotoPreview} onPhotoSelected={analyzeMealPhoto} onClearPhoto={() => setMealPhotoPreview('')} onBarcodeDetected={handleBarcodeDetected}/>}
       {page === 'mascot' && <CommunityHub onOpenDiary={() => { markCommunityAction(today(), 'diary-viewed'); setPage('diary'); }} onOpenRecipes={() => setPage('recipes')} onOpenFriends={() => setPage('friends')}/>}
       {page === 'friends' && <FriendsHub/>}
@@ -1100,8 +1086,8 @@ function App() {
       {page === 'training' && <TrainingPage selectedDate={selectedDate} preferences={trainingPreferences ?? defaultTrainingPreferences()} plan={trainingPlan} sessions={workoutsForDay} loading={trainingLoading} error={trainingError} onSavePreferences={saveTrainingPrefs} onGenerate={generateTrainingPlan} onComplete={completeWorkout} fitnessSearch={fitnessSearch} setFitnessSearch={setFitnessSearch} fitnessExercises={fitnessExercises} fitnessSearching={fitnessSearching} fitnessSearchError={fitnessSearchError} onSearchFitness={searchFitnessExercises}/> }
       {page === 'progress' && <ProgressPage selectedDate={selectedDate} totals={totals} entries={entries} water={waterToday} weights={weights} weightInput={weightInput} setWeightInput={setWeightInput} onAddWeight={addWeight} steps={stepsForDay} workouts={workoutsForDay} healthSyncing={healthSyncing} onSyncSteps={syncHealthSteps}/> }
       {page === 'ai' && <AiPage messages={chatMessages} input={chatInput} setInput={setChatInput} busy={chatBusy} onSend={sendChat}/>}
-      {page === 'calculator' && <CalorieCalculator onBack={() => setPage('settings')} onApply={(targets) => { void updateProfile(targets); setPage('dashboard'); showToast('Deine Tagesziele wurden gespeichert.'); }}/>}
-      {page === 'settings' && <SettingsPage profile={profile} onSave={updateProfile} theme={theme} onTheme={changeTheme} onExport={exportData} onImport={importData} aiApiKey={getAiApiKey()} onSaveAiApiKey={saveGeminiKeyForAccount} dashboardLayout={dashboardLayout} onDashboardLayout={changeDashboardLayout}/>}
+      {page === 'calculator' && <CalorieCalculator onBack={() => setPage('more')} onApply={(targets) => { void updateProfile(targets); setPage('dashboard'); showToast('Deine Tagesziele wurden gespeichert.'); }}/>}
+      {page === 'settings' && <SettingsPage profile={profile} onSave={updateProfile} theme={theme} onTheme={changeTheme} onExport={exportData} onImport={importData} aiApiKey={getAiApiKey()} onSaveAiApiKey={saveGeminiKeyForAccount}/>}
       <div className="layout-spacer layout-spacer-bottom" aria-hidden="true" />
     </main>
     <nav className="mobile-nav" data-pookalories-tour="navigation-mobile">
@@ -1115,12 +1101,16 @@ function App() {
     {quickActionsOpen && <button className="quick-launcher-scrim" aria-label="Schnellmenü schließen" onClick={() => setQuickActionsOpen(false)}/>}
     <div className={'quick-launcher ' + (quickActionsOpen ? 'is-open' : '')}>
       {quickActionsOpen && <div className="quick-launcher-menu" role="menu" aria-label="Schnellaktionen">
-        <button type="button" role="menuitem" onClick={() => launchQuickAction('meal')}><Utensils size={17}/><span><b>Mahlzeit tracken</b><small>Beschreibung und Nährwerte</small></span></button>
-        <button type="button" role="menuitem" onClick={() => launchQuickAction('photo')}><Camera size={17}/><span><b>Foto aufnehmen</b><small>Essen fotografieren</small></span></button>
-        <button type="button" role="menuitem" onClick={() => launchQuickAction('voice')}><Mic size={17}/><span><b>Diktieren</b><small>Mahlzeit ins Mikrofon sprechen</small></span></button>
-        <button type="button" role="menuitem" onClick={() => launchQuickAction('barcode')}><ScanBarcode size={17}/><span><b>Barcode scannen</b><small>Produkt direkt erkennen</small></span></button>
-        <button type="button" role="menuitem" onClick={() => launchQuickAction('food')}><Search size={17}/><span><b>Lebensmittel suchen</b><small>Produktsuche öffnen</small></span></button>
-      </div>}
+        {!mealChoiceOpen ? <>
+          <button type="button" role="menuitem" onClick={() => setMealChoiceOpen(true)}><Utensils size={18}/><span><b>Mahlzeit tracken</b><small>Beschreibung, Barcode oder Diktat</small></span><ChevronRight size={16}/></button>
+          <button type="button" role="menuitem" onClick={() => launchQuickAction('photo')}><Camera size={18}/><span><b>Foto tracken</b><small>Mit Pookie visuell analysieren</small></span></button>
+        </> : <>
+          <button type="button" className="quick-menu-back" onClick={() => setMealChoiceOpen(false)}><ChevronLeft size={16}/> Zurück</button>
+          <button type="button" role="menuitem" onClick={() => launchQuickAction('meal')}><Utensils size={18}/><span><b>Mahlzeit beschreiben</b><small>Text eingeben und analysieren</small></span></button>
+          <button type="button" role="menuitem" onClick={() => launchQuickAction('barcode')}><ScanBarcode size={18}/><span><b>Barcode scannen</b><small>Produkt direkt erkennen</small></span></button>
+          <button type="button" role="menuitem" onClick={() => launchQuickAction('voice')}><Mic size={18}/><span><b>Mahlzeit diktieren</b><small>Ins Mikrofon sprechen</small></span></button>
+        </>}
+      </div>
       <button type="button" className="quick-launcher-toggle" data-pookalories-tour="quick-add" aria-label={quickActionsOpen ? 'Schnellaktionen schließen' : 'Schnellaktionen öffnen'} aria-expanded={quickActionsOpen} onClick={() => setQuickActionsOpen(value => !value)}>{quickActionsOpen ? <X size={23}/> : <Plus size={24}/>}</button>
     </div>
     {selectedFood && <FoodModal food={selectedFood} grams={grams} setGrams={setGrams} meal={meal} setMeal={setMeal} onCancel={() => setSelectedFood(null)} onAdd={addFoodToDiary}/>}
@@ -1147,6 +1137,16 @@ function DailyRecapPrompt({ onOpenRecap }: { onOpenRecap: () => void }) {
   useEffect(()=>{let active=true;const check=async()=>{try{const current=today();const key='pookalories.last-opened-local-date';const previous=localStorage.getItem(key);if(!previous||previous===current){localStorage.setItem(key,current);return;}const yesterday=shiftDate(current,-1);const [meals,water]=await Promise.all([db.diaryEntries.where('date').equals(yesterday).toArray(),db.waterEntries.where('date').equals(yesterday).toArray()]);localStorage.setItem(key,current);if(!active||(!meals.length&&!water.length))return;setSummary({date:yesterday,kcal:meals.reduce((sum,item)=>sum+item.kcal,0),meals:meals.length,bottles:water.length});}catch{/* optional recap */}};void check();return()=>{active=false;}},[]);
   if(!summary)return null;
   return <div className="daily-recap-prompt-backdrop" role="dialog" aria-modal="true" aria-label="Dein Tagesrückblick"><section className="daily-recap-prompt card"><button className="modal-close" onClick={()=>setSummary(null)} aria-label="Schließen"><X size={18}/></button><div className="recap-prompt-mascot"><Pookie size={62}/></div><span className="eyebrow">POOKIE HAT NOCH ETWAS FÜR DICH</span><h2>Dein gestriger Tag</h2><p>Du hast {summary.meals} {summary.meals===1?'Mahlzeit':'Mahlzeiten'} erfasst, {fmt(summary.kcal)} kcal getrackt und {summary.bottles} {summary.bottles===1?'Flasche':'Flaschen'} Wasser getrunken.</p><blockquote>„Du musst nicht jeden Tag alles schaffen. Wichtig ist, dass du weitermachst.“</blockquote><button className="primary-button" onClick={()=>{setSummary(null);onOpenRecap();}}>Rückblick ansehen</button><button className="text-action" onClick={()=>setSummary(null)}>Später</button></section></div>;
+}
+
+function PhotoMealAnalysisPage({ preview, analyzing, message, estimate, onSelect, onSave, onBack, onReset }: { preview: string; analyzing: boolean; message: string; estimate: MealEstimate | null; onSelect: (file: File) => void; onSave: () => void; onBack: () => void; onReset: () => void }) {
+ const inputId=useId();
+ return <div className="page-content photo-analysis-page"><button className="secondary-button" onClick={onBack}><ChevronLeft size={16}/> Zurück</button>
+ <section className="card photo-analysis-hero"><div className="photo-analysis-orbit"><div className="photo-orbit orbit-one"/><div className="photo-orbit orbit-two"/><div className="photo-pookie"><Pookie size={76}/></div><Sparkles className="photo-spark spark-one"/><Sparkles className="photo-spark spark-two"/></div><span className="eyebrow">POOKIE VISION</span><h2>Dein Essen im Fokus.</h2><p>Fotografiere deine Mahlzeit. Pookie erkennt Lebensmittel und schätzt Portionen für dein Tagebuch.</p><label className="primary-button photo-select-button" htmlFor={inputId}><Camera size={17}/>{preview?'Anderes Foto aufnehmen':'Foto aufnehmen'}</label><input id={inputId} className="photo-analysis-input" type="file" accept="image/*" capture="environment" onChange={e=>{const file=e.target.files?.[0];if(file)onSelect(file);e.currentTarget.value='';}}/></section>
+ {preview&&<section className={'card photo-analysis-workspace'+(analyzing?' is-analyzing':'')}><div className="photo-preview-stage"><img src={preview} alt="Deine Mahlzeit"/>{analyzing&&<><div className="photo-scan-line"/><div className="photo-scan-corners"/></>}</div><div className="photo-analysis-status"><span className="photo-status-indicator"/><b>{analyzing?'Pookie analysiert dein Essen …':estimate?'Analyse abgeschlossen':'Foto bereit'}</b></div>{analyzing?<div className="photo-analysis-steps"><span className="done"><Check size={14}/> Foto vorbereitet</span><span className="active"><Sparkles size={14}/> Lebensmittel erkennen</span><span><Activity size={14}/> Portionen einschätzen</span><span><Activity size={14}/> Nährwerte berechnen</span></div>:<p className="photo-analysis-message">{message||'Dein Foto ist bereit für die Analyse.'}</p>}
+ {!analyzing&&estimate&&<div className="photo-estimate-result"><div className="photo-result-total"><span>Geschätzte Mahlzeit</span><b>{fmt(estimate.kcal)} kcal</b></div>{estimate.components.map(item=><div className="photo-result-item" key={item.id}><span>{item.foodName}<small>{fmt(item.grams)} g</small></span><b>{fmt(item.kcal)} kcal</b></div>)}<div className="photo-result-macros"><span>Protein <b>{fmt(estimate.proteinG)} g</b></span><span>Kohlenhydrate <b>{fmt(estimate.carbsG)} g</b></span><span>Fett <b>{fmt(estimate.fatG)} g</b></span></div><button className="primary-button" disabled={!estimate.components.length||estimate.unmatched.length>0} onClick={onSave}>Mahlzeit ins Tagebuch übernehmen</button></div>}
+ {!analyzing&&!estimate&&<button className="secondary-button" onClick={onReset}>Erneut versuchen</button>}</section>}
+ {!preview&&<div className="photo-analysis-hint"><Camera size={18}/><span>Gute Beleuchtung und eine freie Sicht auf den Teller helfen bei der Erkennung.</span></div>}</div>;
 }
 
 function Dashboard({ layout, profile, totals, entries, workouts, water, waterBottles, onNavigate, onAddWater, onQuickAdd, onOpenMeal }: {
@@ -1504,7 +1504,7 @@ function CalorieCalculator({ onBack, onApply }: { onBack:()=>void; onApply:(targ
   return <div className="page-content"><button className="secondary-button" onClick={onBack}>← Zurück zu Einstellungen</button><section className="card"><CardHeader title="Dein Kalorienbedarf" eyebrow="PERSÖNLICHE SCHÄTZUNG"/><p className="settings-copy">Die Berechnung nutzt Alter, Größe, Gewicht und Aktivität. Sie ist eine Orientierung, keine medizinische Vorgabe.</p><div className="calculator-grid"><label className="number-setting">Alter in Jahren<input type="number" min="18" max="100" value={age} onChange={e=>setAge(e.target.value)}/></label><label className="number-setting">Geschlecht für Formel<select value={sex} onChange={e=>setSex(e.target.value as typeof sex)}><option value="female">Weiblich</option><option value="male">Männlich</option><option value="other">Divers / keine Angabe</option></select></label><label className="number-setting">Größe in cm<input type="number" min="130" max="230" value={height} onChange={e=>setHeight(e.target.value)}/></label><label className="number-setting">Gewicht in kg<input type="number" min="35" max="300" step="0.1" value={weight} onChange={e=>setWeight(e.target.value)}/></label><label className="number-setting">Aktivität<select value={activity} onChange={e=>setActivity(e.target.value)}><option value="1.2">Wenig Bewegung</option><option value="1.4">Leicht aktiv (1–3 Tage/Woche)</option><option value="1.55">Mäßig aktiv (3–5 Tage/Woche)</option><option value="1.725">Sehr aktiv (6–7 Tage/Woche)</option></select></label><label className="number-setting">Ziel<select value={goal} onChange={e=>setGoal(e.target.value as typeof goal)}><option value="maintain">Gewicht halten</option><option value="gentle-loss">Langsam abnehmen</option><option value="gentle-gain">Langsam zunehmen</option></select></label></div></section>{valid ? <section className="card calculator-result"><div className="eyebrow">GESCHÄTZTER TAGESBEDARF</div><strong>{Math.round(target).toLocaleString('de-DE')} kcal</strong><p>Grundumsatz ca. {Math.round(bmr).toLocaleString('de-DE')} kcal · Gesamtbedarf ca. {Math.round(tdee).toLocaleString('de-DE')} kcal</p><div className="calculator-macros"><div><b>{protein} g</b><span>Protein</span></div><div><b>{carbs} g</b><span>Kohlenhydrate</span></div><div><b>{fat} g</b><span>Fett</span></div></div>{sex==='other'&&<p className="source-note">Bei dieser Auswahl wird ein mittlerer Formelwert verwendet; der tatsächliche Bedarf kann abweichen.</p>}<button className="primary-button" onClick={()=>onApply({calorieGoal:target,proteinGoalG:protein,carbsGoalG:carbs,fatGoalG:fat})}>Diese Ziele übernehmen</button></section> : <section className="card"><p>Bitte gib gültige Werte ein. Diese Berechnung ist für Erwachsene ab 18 Jahren ausgelegt.</p></section>}<p className="disclaimer"><CircleHelp size={14}/> Keine Diätvorgaben: Bei Schwangerschaft, Erkrankungen, Essstörung oder Unsicherheit bitte den Bedarf mit qualifiziertem Fachpersonal besprechen. Bei niedrigem errechnetem Bedarf nicht eigenständig weiter reduzieren.</p></div>;
 }
 
-function SettingsPage({ profile, onSave, theme, onTheme, onExport, onImport, aiApiKey, onSaveAiApiKey, dashboardLayout, onDashboardLayout }: { profile: Profile; onSave: (patch: Partial<Profile>) => Promise<void>; theme: ThemeMode; onTheme: (t: ThemeMode) => Promise<void>; onExport: () => Promise<void>; onImport: (file?: File) => Promise<void>; aiApiKey: string; onSaveAiApiKey: (key:string)=>Promise<void>; dashboardLayout: DashboardLayout; onDashboardLayout: (layout: DashboardLayout) => void }) {
+function SettingsPage({ profile, onSave, theme, onTheme, onExport, onImport, aiApiKey, onSaveAiApiKey }: { profile: Profile; onSave: (patch: Partial<Profile>) => Promise<void>; theme: ThemeMode; onTheme: (t: ThemeMode) => Promise<void>; onExport: () => Promise<void>; onImport: (file?: File) => Promise<void>; aiApiKey: string; onSaveAiApiKey: (key:string)=>Promise<void>; }) {
   const [draft, setDraft] = useState(profile);
   const [editingGoals, setEditingGoals] = useState(false);
   const [editingAiKey, setEditingAiKey] = useState(false);
@@ -1531,7 +1531,7 @@ function SettingsPage({ profile, onSave, theme, onTheme, onExport, onImport, aiA
     finally { setAiKeySaving(false); }
   }
   return <div className="page-content settings-page">
-    <p className="page-intro">Deine Ziele, Darstellung und Datensicherung.</p>
+    <p className="page-intro">Deine Ziele und Datensicherung.</p>
     <section className="card">
       <CardHeader title="Deine Tagesziele"/>
       <div className="settings-grid">
@@ -1552,12 +1552,7 @@ function SettingsPage({ profile, onSave, theme, onTheme, onExport, onImport, aiA
       {aiKeyMessage && <p className="auth-message" role="status">{aiKeyMessage}</p>}
       <p className="source-note">Ohne eigenen Key sind Rezeptideen, Mahlzeiten-KI und Pookie AI deaktiviert. Deinen Key kannst du jederzeit löschen, indem du ihn im Bearbeiten-Modus leerst und die Änderung bestätigst.</p>
     </section>
-    <section className="card"><CardHeader title="Kalorienbedarf berechnen"/><p className="settings-copy">Lass deinen ungefähren Tagesbedarf und ausgewogene Makroziele berechnen – ohne Crash-Diäten oder unrealistische Versprechen.</p><button className="primary-button" onClick={() => window.dispatchEvent(new Event("pookalories:open-calculator"))}>Bedarf berechnen</button></section>
-    <section className="card">
-      <CardHeader title="Darstellung"/><p className="settings-copy">Wähle dein Farbschema und das Dashboard-Layout. Die Vorschau zeigt dir den grundsätzlichen Aufbau.</p>
-      <div className="theme-options"><button className={theme==='light'?'selected':''} onClick={() => void onTheme('light')}><Sun size={18}/> Hell</button><button className={theme==='dark'?'selected':''} onClick={() => void onTheme('dark')}><Moon size={18}/> Dunkel</button></div>
-      <div className="dashboard-layout-options">{([{id:'balanced',label:'Ausgewogen',description:'Kalorien und Mahlzeiten links, Tagesinfos rechts.'},{id:'compact',label:'Kompakt',description:'Alle Karten in einem dichten Raster mit weniger Scrollen.'},{id:'focus',label:'Fokus',description:'Große Hauptkarten und Zusatzinfos in eigenen Reihen.'}] as {id:DashboardLayout;label:string;description:string}[]).map(item=><button type="button" key={item.id} className={'dashboard-layout-choice'+(dashboardLayout===item.id?' selected':'')} aria-pressed={dashboardLayout===item.id} onClick={()=>onDashboardLayout(item.id)}><span className={'layout-preview layout-preview-'+item.id}><i/><i/><i/><i/><i/></span><b>{item.label}</b><small>{item.description}</small><span className="layout-choice-status">{dashboardLayout===item.id?'Ausgewählt':'Layout auswählen'}</span></button>)}</div>
-    </section>
+
     <section className="card"><CardHeader title="Deine Daten"/><p className="settings-copy">Deine Einträge liegen auf diesem Gerät im Browser-Speicher (IndexedDB). Erstelle regelmäßig ein Backup, um Datenverlust bei einem Geräte- oder Browserwechsel zu vermeiden.</p><div className="backup-actions"><button className="secondary-button" onClick={() => void onExport()}><ArrowDownToLine size={16}/> Backup exportieren</button><label className="secondary-button file-label">Backup importieren<input type="file" accept="application/json" onChange={e => void onImport(e.target.files?.[0])}/></label></div><p className="source-note">Deine Einträge werden lokal gespeichert und bei Anmeldung automatisch mit deinem E-Mail-Konto synchronisiert. Beim Wechsel des Kontos werden die Daten des jeweiligen Kontos geladen; lokale Werte eines anderen Kontos werden nicht übernommen.</p></section>
   </div>;
 }
