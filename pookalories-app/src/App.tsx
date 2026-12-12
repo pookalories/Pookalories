@@ -156,7 +156,6 @@ function App() {
   const [geminiKeyError, setGeminiKeyError] = useState('');
   const [page, setPage] = useState<Page>('dashboard');
   const [questsOpen, setQuestsOpen] = useState(false);
-  const [questsOpen, setQuestsOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState(today());
   useEffect(() => { if (page === 'diary' && selectedDate === today()) markCommunityAction(today(), 'diary-viewed'); }, [page, selectedDate]);
   const [trackedDates, setTrackedDates] = useState<string[]>([]);
