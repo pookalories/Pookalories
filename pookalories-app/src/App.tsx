@@ -931,7 +931,6 @@ function App() {
   const navItems: { id: Page; label: string; icon: typeof House }[] = [
     { id: 'dashboard', label: 'Home', icon: House },
     { id: 'diary', label: 'Tagebuch', icon: BookOpen },
-    { id: 'recap', label: 'Rückblick', icon: CalendarDays },
     { id: 'progress', label: 'Fortschritt', icon: Activity },
     { id: 'more', label: 'Mehr', icon: Ellipsis },
   ];
@@ -1056,16 +1055,15 @@ function App() {
   return <div className="app-shell">
     <aside data-pookalories-tour="navigation-sidebar" className="sidebar">
       <div className="brand"><div className="brand-mark"><img src={pookieLogo} alt="" /></div><div><b>Pooka<span>lories</span></b><small>YOUR HEALTH COMPANION</small></div></div>
-      <div className="nav-group"><div className="nav-label">MENÜ</div>{navItems.map(item => <NavButton key={item.id} active={page === item.id || (item.id === 'more' && page !== 'dashboard' && page !== 'diary' && page !== 'recap' && page !== 'progress')} icon={item.icon} label={item.label} onClick={() => setPage(item.id)}/>)}</div>
+      <div className="nav-group"><div className="nav-label">MENÜ</div>{navItems.map(item => <NavButton key={item.id} active={page === item.id || (item.id === 'more' && page !== 'dashboard' && page !== 'diary' && page !== 'progress')} icon={item.icon} label={item.label} onClick={() => setPage(item.id)}/>)}</div>
       <div className="sidebar-bottom"><div className="mascot-note"><Pookie size={48}/><div><b>Hey, Pookie!</b><p>Schön, dass du heute dabei bist.</p></div></div><div className="free-note"><Heart size={13}/> Kostenlos. Ohne Premium-Stufen.</div></div>
     </aside>
     <main className="main-area">
       <div className="layout-spacer layout-spacer-top" aria-hidden="true" />
-      <header className="topbar" data-pookalories-tour="header"><div className="heading-wrap"><div><h1>{page === 'dashboard' ? 'Pookalories' : pageTitles[page]}</h1><p>{page === 'dashboard' ? `Dein Überblick für ${dateLabel}` : dateLabel}</p></div></div>
-        <div className="top-actions">{page === 'dashboard' ? <><button className="dashboard-shortcut quest-drawer-trigger" onClick={() => setQuestsOpen(true)} aria-label="Pookie und Daily Quests öffnen"><Sparkles size={18}/><span>Heute</span></button><button className="dashboard-shortcut" onClick={() => setPage('friends')} aria-label="Freundesranking öffnen"><Users size={19}/><span>Ranking</span></button></> : <button className="icon-button" onClick={() => void changeTheme(theme === 'dark' ? 'light' : 'dark')} aria-label="Farbschema umschalten">{theme === 'dark' ? <Sun size={18}/> : <Moon size={18}/>}</button>}<div className="profile-avatar">P</div></div>
+      <header className={`topbar ${page === 'dashboard' ? 'topbar-dashboard' : ''}`} data-pookalories-tour="header"><div className="heading-wrap"><div><h1>{page === 'dashboard' ? 'Pookalories' : pageTitles[page]}</h1><p>{page === 'dashboard' ? `Dein Überblick für ${dateLabel}` : dateLabel}</p></div></div>
+        <div className="top-actions">{page === 'dashboard' ? <><WeekCalendar selectedDate={selectedDate} trackedDates={trackedDates} onSelect={setSelectedDate} onToday={() => setSelectedDate(today())}/><button className="dashboard-shortcut quest-drawer-trigger" onClick={() => setQuestsOpen(true)} aria-label="Pookie und Daily Quests öffnen"><Sparkles size={17}/><span>Heute</span></button><button className="dashboard-shortcut" onClick={() => setPage('friends')} aria-label="Freundesranking öffnen"><Users size={17}/><span>Ranking</span></button></> : <button className="icon-button" onClick={() => void changeTheme(theme === 'dark' ? 'light' : 'dark')} aria-label="Farbschema umschalten">{theme === 'dark' ? <Sun size={18}/> : <Moon size={18}/>}</button>}<div className="profile-avatar">P</div></div>
       </header>
       <div className={page === 'settings' ? 'auth-panel-visible' : 'auth-panel-hidden'}><AuthPanel/></div>
-      {page === 'dashboard' && <WeekCalendar selectedDate={selectedDate} trackedDates={trackedDates} onSelect={setSelectedDate} onToday={() => setSelectedDate(today())}/>}
       {page === 'more' && <MoreHub onNavigate={setPage}/>} 
       {page === 'dashboard' && <Dashboard profile={profile} totals={totals} entries={entries} workouts={workoutsForDay} water={waterToday} waterBottles={waterEntries.length} onNavigate={setPage} onAddWater={addWater} onQuickAdd={() => setPage('diary')} onOpenMeal={(mealType) => { setSelectedMeal(mealType); setPage('meal-detail'); }}/>}
       {page === 'meal-detail' && <MealDetailPage meal={selectedMeal} selectedDate={selectedDate} entries={entries.filter(entry => entry.meal === selectedMeal)} onBack={() => setPage('dashboard')} onAddDescribed={() => { setMeal(selectedMeal); setMealDescription(''); setPage('diary'); }} onDelete={deleteEntry}/>}
@@ -1085,11 +1083,11 @@ function App() {
       <div className="layout-spacer layout-spacer-bottom" aria-hidden="true" />
     </main>
     <nav className="mobile-nav" data-pookalories-tour="navigation-mobile">
-      <button className={page === 'dashboard' ? 'active' : ''} onClick={() => setPage('dashboard')}><House size={20}/><span>Home</span></button>
-      <button className={page === 'diary' ? 'active' : ''} onClick={() => setPage('diary')}><BookOpen size={20}/><span>Tagebuch</span></button>
-      <button className={page === 'recap' ? 'active' : ''} onClick={() => setPage('recap')}><CalendarDays size={20}/><span>Rückblick</span></button>
-            <button className={page === 'progress' ? 'active' : ''} onClick={() => setPage('progress')}><Activity size={20}/><span>Fortschritt</span></button>
-      <button className={page === 'more' || !['dashboard','diary','recap','progress'].includes(page) ? 'active' : ''} onClick={() => setPage('more')}><Ellipsis size={20}/><span>Mehr</span></button>
+      <button className={page === 'dashboard' ? 'active' : ''} onClick={() => setPage('dashboard')}><House size={19}/><span>Home</span></button>
+      <button className={page === 'diary' ? 'active' : ''} onClick={() => setPage('diary')}><BookOpen size={19}/><span>Tagebuch</span></button>
+      <button type="button" className="mobile-quick-toggle quick-launcher-toggle" data-pookalories-tour="quick-add" aria-label={quickActionsOpen ? 'Schnellaktionen schließen' : 'Schnellaktionen öffnen'} aria-expanded={quickActionsOpen} onClick={() => setQuickActionsOpen(value => !value)}>{quickActionsOpen ? <X size={23}/> : <Plus size={24}/>}</button>
+      <button className={page === 'progress' ? 'active' : ''} onClick={() => setPage('progress')}><Activity size={19}/><span>Fortschritt</span></button>
+      <button className={page === 'more' || !['dashboard','diary','progress'].includes(page) ? 'active' : ''} onClick={() => setPage('more')}><Ellipsis size={19}/><span>Mehr</span></button>
     </nav>
     {quickActionsOpen && <button className="quick-launcher-scrim" aria-label="Schnellmenü schließen" onClick={() => setQuickActionsOpen(false)}/>}
     <div className={'quick-launcher ' + (quickActionsOpen ? 'is-open' : '')}>
@@ -1104,7 +1102,7 @@ function App() {
           <button type="button" role="menuitem" onClick={() => launchQuickAction('voice')}><Mic size={18}/><span><b>Mahlzeit diktieren</b><small>Ins Mikrofon sprechen</small></span></button>
         </>}
       </div>}
-      <button type="button" className="quick-launcher-toggle" data-pookalories-tour="quick-add" aria-label={quickActionsOpen ? 'Schnellaktionen schließen' : 'Schnellaktionen öffnen'} aria-expanded={quickActionsOpen} onClick={() => setQuickActionsOpen(value => !value)}>{quickActionsOpen ? <X size={23}/> : <Plus size={24}/>}</button>
+      <button type="button" className="quick-launcher-toggle desktop-quick-toggle" aria-label={quickActionsOpen ? 'Schnellaktionen schließen' : 'Schnellaktionen öffnen'} aria-expanded={quickActionsOpen} onClick={() => setQuickActionsOpen(value => !value)}>{quickActionsOpen ? <X size={23}/> : <Plus size={24}/>}</button>
     </div>
     {selectedFood && <FoodModal food={selectedFood} grams={grams} setGrams={setGrams} meal={meal} setMeal={setMeal} onCancel={() => setSelectedFood(null)} onAdd={addFoodToDiary}/>}
     {entryMode === 'tutorial' && <AppTutorial currentPage={page} onNavigate={nextPage => setPage(nextPage as Page)} onComplete={finishAppTutorial}/>}
@@ -1155,7 +1153,6 @@ function Dashboard({ profile, totals, entries, workouts, water, waterBottles, on
     <div className="dashboard-left">
       <section className="card calorie-card" data-pookalories-tour="calories"><div className="calorie-layout"><div className="calorie-ring"><svg viewBox="0 0 160 160"><circle className="ring-track" cx="80" cy="80" r="70"/><circle className="ring-value" cx="80" cy="80" r="70" style={{ strokeDashoffset: 440 - 440 * percent / 100 }}/></svg><div className="ring-center"><strong>{fmt(remaining)}</strong><span>kcal übrig</span></div></div><div className="calorie-copy"><div className="eyebrow">DEIN TAGESZIEL</div><h2>Du bist auf deinem Weg.</h2><p>Jeder kleine Schritt zählt. Bleib dran!</p><div className="stats-row"><Stat value={fmt(totals.kcal)} label="Gegessen"/><Stat value={fmt(workoutKcal)} label="Aktivität · kcal"/><Stat value={fmt(profile.calorieGoal)} label="Tagesziel"/></div></div></div></section>
       <section className="card"><CardHeader title="Deine Makros" eyebrow="HEUTE"/><div className="macro-grid">{macros.map(m => <div className="macro-card" key={m.name}><span className="macro-label"><i style={{ background: m.color }}/> {m.name}</span><b>{fmt(m.value)} g</b><small>Ziel: {fmt(m.goal)} g</small><div className="progress-track"><div className="progress-fill" style={{ width: `${Math.min(100, m.value / Math.max(m.goal, 1) * 100)}%`, background: m.color }}/></div></div>)}</div></section>
-      <section className="card"><CardHeader title="Deine Mahlzeiten" eyebrow={`${entries.length} EINTRÄGE`}/><div className="meal-list">{mealTypes.map((meal, i) => { const items = entries.filter(e => e.meal === meal); const kcal = items.reduce((s,e) => s + e.kcal, 0); return <button type="button" className="meal-row meal-row-button" key={meal} onClick={() => onOpenMeal(meal)} aria-label={meal + " öffnen"}><div className="meal-icon">{mealIcons[i]}</div><div className="meal-info"><b>{meal}</b><span>{items.length ? items.map(e => e.foodName).join(', ') : 'Noch nichts eingetragen'}</span></div><b className="meal-calories">{items.length ? `${fmt(kcal)} kcal` : '–'}</b><ChevronRight size={16} className="meal-row-chevron"/></button>; })}</div></section>
     </div>
     <div className="dashboard-right">
       <section className="card water-card-compact"><div className="water-compact-line"><div><b>{waterBottles}</b><span>{waterBottles === 1 ? 'Flasche' : 'Flaschen'} getrunken</span><small>Ziel: {Math.max(1,Math.round(profile.waterGoalMl/500))} Flaschen</small></div><button type="button" className="bottle-add-button" onClick={onAddWater}><Plus size={16}/> Flasche</button></div><div className="water-progress"><div style={{ width: `${Math.min(100, water/profile.waterGoalMl*100)}%` }}/></div></section>
@@ -1191,17 +1188,8 @@ function QuickAction({ icon: Icon, label, onClick }: { icon: LucideIcon; label: 
 function WeekCalendar({ selectedDate, trackedDates, onSelect, onToday }: { selectedDate: string; trackedDates: string[]; onSelect: (date: string) => void; onToday: () => void }) {
   const weekStart = startOfWeek(selectedDate);
   const days = Array.from({ length: 7 }, (_, index) => shiftDate(weekStart, index));
-  const monthLabel = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric' }).format(new Date(`${selectedDate}T12:00:00`));
   const tracked = new Set(trackedDates);
-  return <section className="week-calendar card" aria-label="Wochenkalender" data-pookalories-tour="week">
-    <div className="week-calendar-heading">
-      <div><span className="eyebrow">DEINE TRACKING-WOCHE</span><b>{monthLabel}</b></div>
-      <div className="week-calendar-actions">
-        <button className="icon-quiet" aria-label="Vorherige Woche" onClick={() => onSelect(shiftDate(selectedDate, -7))}><ChevronLeft size={17}/></button>
-        <button className="week-today" onClick={onToday}>Heute</button>
-        <button className="icon-quiet" aria-label="Nächste Woche" onClick={() => onSelect(shiftDate(selectedDate, 7))}><ChevronRight size={17}/></button>
-      </div>
-    </div>
+  return <div className="week-calendar week-calendar-inline" aria-label="Wochenkalender" data-pookalories-tour="week">
     <div className="week-day-strip">{days.map(date => {
       const value = new Date(`${date}T12:00:00`);
       const selected = date === selectedDate;
@@ -1209,12 +1197,11 @@ function WeekCalendar({ selectedDate, trackedDates, onSelect, onToday }: { selec
       const hasData = tracked.has(date);
       return <button key={date} type="button" className={`week-day ${selected ? 'selected' : ''} ${isToday ? 'is-today' : ''} ${hasData ? 'has-data' : ''}`} aria-pressed={selected} aria-label={`${dayLabel(date)}${hasData ? ', mit Einträgen' : ''}`} onClick={() => onSelect(date)}>
         <span>{new Intl.DateTimeFormat('de-DE', { weekday: 'short' }).format(value).replace('.', '')}</span>
-        <b>{value.getDate()}</b>
-        <i aria-hidden="true"/>
+        <b>{value.getDate()}</b><i aria-hidden="true"/>
       </button>;
     })}</div>
-    <p className="week-calendar-hint">{trackedDates.length} Tage mit Einträgen. Markierungen berücksichtigen Mahlzeiten, Wasser, Gewicht, Schritte und Workouts. Wähle ältere Tage aus, um Einträge nachzutragen.</p>
-  </section>;
+    <button className="week-calendar-reset" type="button" onClick={onToday} aria-label="Zum heutigen Tag">Heute</button>
+  </div>;
 }
 
 function DiaryPage({ selectedDate, recentEntryId, entries, totals, onDelete, onAdd, mealDescription, setMealDescription, meal, setMeal, estimate, onAnalyze, analyzing, aiMessage, onUpdateComponent, onSaveEstimatedMeal, suggestions, onSearchUnknown, onUseSuggestion, photoPreview, onPhotoSelected, onClearPhoto, onBarcodeDetected }: {
@@ -1549,7 +1536,10 @@ function SettingsPage({ profile, onSave, theme, onTheme, onExport, onImport, aiA
 }
 function MoreHub({ onNavigate }: { onNavigate: (page: Page) => void }) {
   const groups: { title: string; items: { page: Page; title: string; description: string; icon: LucideIcon }[] }[] = [
-    { title: 'Dein Alltag', items: [{ page: 'recap', title: 'Tagesrückblick', description: 'Deine Mahlzeiten und Fortschritte im Überblick', icon: CalendarDays }]},
+    { title: 'Dein Alltag', items: [
+      { page: 'diary', title: 'Tracking', description: 'Mahlzeiten, Barcode und Diktat verwalten', icon: Utensils },
+      { page: 'recap', title: 'Tagesrückblick', description: 'Deine Mahlzeiten und Fortschritte im Überblick', icon: CalendarDays },
+    ]},
     { title: 'Ernährung', items: [
       { page: 'recipes', title: 'Rezeptideen', description: 'Neue Ideen passend zu deinen Zielen', icon: ChefHat },
       { page: 'foods', title: 'Lebensmittel', description: 'Suchen, scannen und Favoriten verwalten', icon: Search },
