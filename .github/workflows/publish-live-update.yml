@@ -2,8 +2,10 @@ name: Publish Pookalories Live Update
 
 on:
   push:
-    branches:
-      - render-deploy
+    branches: [main]
+    paths:
+      - 'pookalories-app/**'
+      - '.github/workflows/publish-live-update.yml'
   workflow_dispatch:
     inputs:
       release_notes:
@@ -35,32 +37,37 @@ jobs:
       - name: Check out current app source
         uses: actions/checkout@v4
         with:
-          ref: render-deploy
+          ref: main
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: npm
+          cache-dependency-path: pookalories-app/package-lock.json
 
       - name: Install dependencies
+        working-directory: pookalories-app
         run: npm ci --no-audit --no-fund
 
-      - name: Run parser and fitness tests
+      - name: Run parser, fitness and quest tests
+        working-directory: pookalories-app
         run: npm run test:meal-parser
 
       - name: Build current Pookalories web layer
+        working-directory: pookalories-app
         run: npm run build
 
       - name: Create Capgo OTA bundle
         id: bundle
+        working-directory: pookalories-app
         run: |
           set -euo pipefail
           APP_VERSION="$(node -p "require('./package.json').version")"
           OTA_VERSION="${APP_VERSION}-live.${GITHUB_RUN_NUMBER}"
           BUNDLE_NAME="pookalories-${OTA_VERSION}"
           npx --yes @capgo/cli@latest bundle zip de.pookalories.app --path ./dist --bundle "$OTA_VERSION" --name "$BUNDLE_NAME" --json
-          BUNDLE_PATH="$(find . -maxdepth 2 -type f -name "$BUNDLE_NAME" -not -path "./node_modules/*" -print -quit)"
+          BUNDLE_PATH="$(find . -maxdepth 3 -type f -name "$BUNDLE_NAME.zip" -not -path "./node_modules/*" -print -quit)"
           if [ -z "$BUNDLE_PATH" ]; then
             echo "Capgo did not create $BUNDLE_NAME.zip" >&2
             find . -maxdepth 3 -type f -name '*.zip' -not -path './node_modules/*' -print
@@ -75,6 +82,7 @@ jobs:
           echo "bundle_name=$BUNDLE_NAME.zip" >> "$GITHUB_OUTPUT"
 
       - name: Build browser version for GitHub Pages
+        working-directory: pookalories-app
         run: npm run build -- --base=/Pookalories/
 
       - name: Preserve existing native release metadata
@@ -96,14 +104,15 @@ jobs:
           let previous = {};
           try { previous = JSON.parse(fs.readFileSync('/tmp/previous-update-manifest.json', 'utf8')); } catch {}
           const base = 'https://pookalories.github.io/Pookalories/ota/';
-          fs.mkdirSync('dist/ota', { recursive: true });
-          fs.copyFileSync('/tmp/pookalories-live/' + process.env.BUNDLE_NAME, 'dist/ota/' + process.env.BUNDLE_NAME);
+          const bundleName = process.env.BUNDLE_NAME;
+          fs.mkdirSync('pookalories-app/dist/ota', { recursive: true });
+          fs.copyFileSync('/tmp/pookalories-live/' + bundleName, 'pookalories-app/dist/ota/' + bundleName);
           const manifest = {
             schemaVersion: 1,
             generatedAt: new Date().toISOString(),
             web: {
               version: process.env.OTA_VERSION,
-              url: base + process.env.BUNDLE_NAME,
+              url: base + bundleName,
               checksum: process.env.BUNDLE_CHECKSUM,
               notes: String(process.env.RELEASE_NOTES || '').slice(0, 1200),
               mandatory: process.env.MANDATORY === 'true'
@@ -116,7 +125,7 @@ jobs:
               notes: ''
             }
           };
-          fs.writeFileSync('dist/ota/latest.json', JSON.stringify(manifest, null, 2) + '\n');
+          fs.writeFileSync('pookalories-app/dist/ota/latest.json', JSON.stringify(manifest, null, 2) + '\\n');
           console.log('Prepared Pookalories OTA manifest:', manifest.web.version);
           NODE
 
@@ -125,7 +134,7 @@ jobs:
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_branch: gh-pages
-          publish_dir: ./dist
+          publish_dir: ./pookalories-app/dist
           force_orphan: true
 
       - name: Summarize deployment
