@@ -1211,7 +1211,7 @@ function WeekCalendar({ selectedDate, trackedDates, onSelect, onToday }: { selec
 }
 
 function DiaryPage({ selectedDate, recentEntryId, entries, totals, onDelete, onAdd, showMealComposer, mealDescription, setMealDescription, meal, setMeal, estimate, onAnalyze, analyzing, aiMessage, onUpdateComponent, onSaveEstimatedMeal, suggestions, onSearchUnknown, onUseSuggestion, photoPreview, onPhotoSelected, onClearPhoto, onBarcodeDetected }: {
-  selectedDate: string; recentEntryId: string | null; entries: DiaryEntry[]; totals: DailyTotals; onDelete: (id: string) => void; onAdd: () => void;
+  selectedDate: string; recentEntryId: string | null; entries: DiaryEntry[]; totals: DailyTotals; onDelete: (id: string) => void; onAdd: () => void; showMealComposer: boolean;
   mealDescription: string; setMealDescription: (value: string) => void; meal: MealType; setMeal: (value: MealType) => void;
   estimate: MealEstimate | null; onAnalyze: () => void; analyzing: boolean; aiMessage: string; onUpdateComponent: (id: string, grams: number) => void; onSaveEstimatedMeal: () => void;
   suggestions: Record<string, MealSuggestionLookup>; onSearchUnknown: (term: string) => void; onUseSuggestion: (term: string, food: FoodProduct) => void;
