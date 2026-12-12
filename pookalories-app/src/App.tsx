@@ -1229,13 +1229,6 @@ function DiaryPage({ selectedDate, recentEntryId, entries, totals, onDelete, onA
   return <div className="page-content">
     <p className="page-intro" data-pookalories-tour="diary-intro">Dein Tagesrückblick für {dayLabel(selectedDate)}. Du kannst Mahlzeiten auch nachträglich ergänzen.</p>
     {showMealComposer && mealComposerMode === 'describe' && <section className="card meal-estimator-card">
-      {mealComposerMode === 'choose' ? <>
-        <CardHeader title="Mahlzeit erfassen" eyebrow="WAS MÖCHTEST DU TUN?"/>
-        <div className="meal-entry-choices">
-          <button type="button" className="meal-entry-choice" onClick={onChooseMealDescription}><span className="meal-entry-choice-icon"><Utensils size={21}/></span><span><b>Mahlzeit beschreiben</b><small>Essen in eigenen Worten eingeben oder diktieren</small></span><ChevronRight size={18}/></button>
-          <button type="button" className="meal-entry-choice" onClick={onAdd}><span className="meal-entry-choice-icon"><Plus size={21}/></span><span><b>Lebensmittel hinzufügen</b><small>Einzelne Produkte suchen und eintragen</small></span><ChevronRight size={18}/></button>
-        </div>
-      </> : <>
       <CardHeader title="Mahlzeit beschreiben" eyebrow="SCHNELLTRACKING"/>
       <p className="estimator-intro">Beschreibe dein Essen oder diktiere es. Pookie erstellt einen editierbaren Vorschlag für Lebensmittel und Portionsgrößen.</p>
       <MealCaptureTools currentText={mealDescription} onDictatedText={setMealDescription} onPhotoSelected={onPhotoSelected} onBarcodeDetected={onBarcodeDetected}/>
@@ -1248,7 +1241,6 @@ function DiaryPage({ selectedDate, recentEntryId, entries, totals, onDelete, onA
       {aiMessage && <p className="source-note" role="status">{aiMessage}</p>}
       {estimate && <MealEstimatePreview estimate={estimate} onUpdateComponent={onUpdateComponent} onSave={onSaveEstimatedMeal} suggestions={suggestions} onSearchUnknown={onSearchUnknown} onUseSuggestion={onUseSuggestion}/>}
       <p className="source-note">Lebensmittelwerte sind generische Durchschnittswerte, keine konkreten Markenprodukte. Der Prozentsatz beschreibt die Schätzsicherheit anhand der Erkennung und Portionsannahmen – keine gemessene Trefferquote.</p>
-      </>}
     </section>}
     <section className="card"><CardHeader title="Mahlzeiten nach Tageszeit" eyebrow={`${entries.length} EINTRÄGE · ${fmt(totals.kcal)} KCAL`}/>{entries.length ? <div className="diary-meal-groups">{mealTypes.map((type,index)=>{const items=entries.filter(entry=>entry.meal===type);return <section className="diary-meal-group" key={type}><div className="diary-meal-group-heading"><b>{['Frühstück','Mittagessen','Abendessen','Snacks'][index]}</b><span>{items.length} {items.length===1?'Eintrag':'Einträge'} · {fmt(items.reduce((sum,item)=>sum+item.kcal,0))} kcal</span></div>{items.length?items.map(e=><div className={`diary-item diary-item-rich ${recentEntryId===e.id?'just-added':''}`} key={e.id}><div className="meal-icon"><Utensils size={17}/></div><div className="diary-info"><b>{e.foodName}</b><span>{fmt(e.grams)} g gesamt · {fmt(e.proteinG)} g Protein</span>{e.components?.length?<small className="component-summary">{e.components.map(c=>`${c.foodName} ${fmt(c.grams)} g`).join(' · ')}</small>:null}{e.confidencePercent!=null&&<small className="confidence-inline">{e.confidenceKind==='portion-estimate'?'Schätzsicherheit':'Datenqualität'}: {e.confidencePercent}%</small>}</div><strong>{fmt(e.kcal)} kcal</strong><button className="icon-quiet" aria-label={`${e.foodName} entfernen`} onClick={()=>onDelete(e.id)}><Trash2 size={16}/></button></div>):<p className="diary-meal-empty">Noch keine Einträge.</p>}</section>})}</div>:<EmptyState title="Für diesen Tag gibt es noch keine Einträge" text="Du kannst ein Essen von gestern oder einem anderen ausgewählten Tag nachtragen."/>}<button className="outline-action" onClick={onAdd}><Plus size={16}/> Einzelnes Lebensmittel suchen</button></section>
   </div>;
