@@ -140,12 +140,24 @@ jobs:
         run: |
           npx --yes sharp-cli -i assets/logo.svg -o assets/icon.png resize 1024 1024
           npx capacitor-assets generate --android
+      - name: Cache Gradle dependencies
+        uses: gradle/actions/setup-gradle@v4
       - name: Sync Capacitor and build Android APK
         working-directory: pookalories-app
         run: |
           npx cap sync android
           cd android
-          ./gradlew assembleDebug
+          for attempt in 1 2 3; do
+            if ./gradlew --no-daemon assembleDebug; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "Android build failed after three attempts." >&2
+              exit 1
+            fi
+            echo "Gradle dependency download failed; retrying in $((attempt * 30)) seconds..."
+            sleep $((attempt * 30))
+          done
       - name: Upload web build and Android APK
         uses: actions/upload-artifact@v4
         with:
