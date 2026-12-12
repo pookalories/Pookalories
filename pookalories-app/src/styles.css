@@ -1594,3 +1594,15 @@ button{ -webkit-tap-highlight-color:transparent }
   .quick-orbit-photo{left:27px!important;bottom:27px!important}
 }
 @media(prefers-reduced-motion:reduce){.quick-orbit-action{animation:none!important;opacity:1!important;transform:none!important}}
+
+
+/* Equal dimensions for both meal submenu choices */
+@media(max-width:820px){
+ .meal-submenu-fan{grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:stretch!important}
+ .meal-submenu-action{width:100%!important;height:78px!important;min-height:78px!important;max-height:78px!important;box-sizing:border-box!important;flex:1 1 0!important;overflow:hidden!important}
+ .meal-submenu-action>span:last-child{flex:1 1 0!important;min-width:0!important}
+ .meal-submenu-action b,.meal-submenu-action small{display:block!important;max-width:100%!important;overflow-wrap:anywhere!important}
+}
+@media(max-width:390px){
+ .meal-submenu-action{height:74px!important;min-height:74px!important;max-height:74px!important}
+}
