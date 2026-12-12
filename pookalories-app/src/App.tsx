@@ -1098,7 +1098,7 @@ function App() {
     <nav className="mobile-nav" data-pookalories-tour="navigation-mobile">
       <button className={page === 'dashboard' ? 'active' : ''} onClick={() => setPage('dashboard')}><House size={19}/><span>Home</span></button>
       <button className={page === 'diary' ? 'active' : ''} onClick={() => { setMealComposerOpen(false); setPage('diary'); }}><BookOpen size={19}/><span>Tagebuch</span></button>
-      <button type="button" className="mobile-quick-toggle quick-launcher-toggle" data-pookalories-tour="quick-add" aria-label={quickActionsOpen ? 'Schnellaktionen schließen' : 'Schnellaktionen öffnen'} aria-expanded={quickActionsOpen} onClick={() => setQuickActionsOpen(value => !value)}>{quickActionsOpen ? <X size={23}/> : <Plus size={24}/>}</button>
+      <button type="button" className="mobile-quick-toggle quick-launcher-toggle" data-pookalories-tour="quick-add" aria-label={quickActionsOpen ? 'Schnellaktionen schließen' : 'Schnellaktionen öffnen'} aria-expanded={quickActionsOpen} onClick={() => setQuickActionsOpen(value => !value)}><Plus size={24}/></button>
       <button className={page === 'progress' ? 'active' : ''} onClick={() => setPage('progress')}><Activity size={19}/><span>Fortschritt</span></button>
       <button className={page === 'more' || !['dashboard','diary','progress'].includes(page) ? 'active' : ''} onClick={() => setPage('more')}><Ellipsis size={19}/><span>Mehr</span></button>
     </nav>
