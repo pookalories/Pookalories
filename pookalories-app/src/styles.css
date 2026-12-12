@@ -1515,3 +1515,17 @@ button{ -webkit-tap-highlight-color:transparent }
  .mobile-quick-toggle{flex-basis:53px;width:53px;height:53px}
 }
 @media(prefers-reduced-motion:reduce){.week-calendar-inline .week-day,.mobile-quick-toggle{transition:none!important}}
+
+
+/* Brand color correction: the central plus remains purple in every theme */
+@media(max-width:820px){
+ .mobile-quick-toggle,
+ .mobile-quick-toggle[aria-expanded="true"]{
+   background:linear-gradient(145deg,#a78bfa 0%,#805ad5 58%,#7048c8 100%)!important;
+   color:#fff!important;
+   box-shadow:0 7px 22px rgba(139,92,246,.38),inset 0 1px 0 rgba(255,255,255,.24)!important;
+ }
+ .mobile-quick-toggle[aria-expanded="true"]{
+   box-shadow:0 0 0 7px rgba(167,139,250,.16),0 9px 26px rgba(139,92,246,.45)!important;
+ }
+}
