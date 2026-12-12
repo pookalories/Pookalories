@@ -913,7 +913,7 @@ function App() {
   function launchQuickAction(action: 'meal' | 'photo' | 'voice' | 'barcode') {
     setQuickActionsOpen(false); setMealChoiceOpen(false); setMeal(selectedMeal);
     if (action === 'meal') { setMealDescription(''); setPage('diary'); return; }
-    if (action === 'photo') { setMealEstimate(null); setMealPhotoPreview(''); setMealAiMessage(''); setPage('photo-analysis'); return; }
+    if (action === 'photo') { setMealDescription(''); setMealEstimate(null); setMealPhotoPreview(''); setMealAiMessage(''); setPage('photo-analysis'); return; }
     setPendingCaptureAction(action); setPage(action === 'barcode' ? 'foods' : 'diary');
   }
 
@@ -1117,8 +1117,6 @@ function App() {
     {entryMode === 'tutorial' && <AppTutorial currentPage={page} onNavigate={nextPage => setPage(nextPage as Page)} onComplete={finishAppTutorial}/>}
     {questsOpen && <DailyQuestsWidget onClose={() => setQuestsOpen(false)}/>}
     <DailyRecapPrompt onOpenRecap={() => { setSelectedDate(shiftDate(today(), -1)); setPage('recap'); }}/>
-    {questsOpen && <DailyQuestsWidget onClose={() => setQuestsOpen(false)}/>}
-    <DailyRecapPrompt onOpenRecap={() => { setSelectedDate(shiftDate(today(), -1)); setPage('recap'); }}/>
     {toast && <div className="toast" role="status">{toast}</div>}
   </div>;
 }
@@ -1164,11 +1162,11 @@ function Dashboard({ layout, profile, totals, entries, workouts, water, waterBot
     <div className="dashboard-left">
       <section className="card calorie-card" data-pookalories-tour="calories"><div className="calorie-layout"><div className="calorie-ring"><svg viewBox="0 0 160 160"><circle className="ring-track" cx="80" cy="80" r="70"/><circle className="ring-value" cx="80" cy="80" r="70" style={{ strokeDashoffset: 440 - 440 * percent / 100 }}/></svg><div className="ring-center"><strong>{fmt(remaining)}</strong><span>kcal übrig</span></div></div><div className="calorie-copy"><div className="eyebrow">DEIN TAGESZIEL</div><h2>Du bist auf deinem Weg.</h2><p>Jeder kleine Schritt zählt. Bleib dran!</p><div className="stats-row"><Stat value={fmt(totals.kcal)} label="Gegessen"/><Stat value={fmt(workoutKcal)} label="Aktivität · kcal"/><Stat value={fmt(profile.calorieGoal)} label="Tagesziel"/></div></div></div></section>
       <section className="card"><CardHeader title="Deine Makros" eyebrow="HEUTE"/><div className="macro-grid">{macros.map(m => <div className="macro-card" key={m.name}><span className="macro-label"><i style={{ background: m.color }}/> {m.name}</span><b>{fmt(m.value)} g</b><small>Ziel: {fmt(m.goal)} g</small><div className="progress-track"><div className="progress-fill" style={{ width: `${Math.min(100, m.value / Math.max(m.goal, 1) * 100)}%`, background: m.color }}/></div></div>)}</div></section>
-      <section className="card"><CardHeader title="Deine Mahlzeiten" eyebrow={`${entries.length} EINTRÄGE`}/><div className="meal-list">{mealTypes.map((meal, i) => { const items = entries.filter(e => e.meal === meal); const kcal = items.reduce((s,e) => s + e.kcal, 0); return <button type="button" className="meal-row meal-row-button" key={meal} onClick={() => onOpenMeal(meal)} aria-label={meal + " öffnen"}><div className="meal-icon">{mealIcons[i]}</div><div className="meal-info"><b>{meal}</b><span>{items.length ? items.map(e => e.foodName).join(', ') : 'Noch nichts eingetragen'}</span></div><b className="meal-calories">{items.length ? `${fmt(kcal)} kcal` : '–'}</b><ChevronRight size={16} className="meal-row-chevron"/></button>; })}</div><button className="outline-action" onClick={onQuickAdd}><Plus size={16}/> Mahlzeit beschreiben</button></section>
+      <section className="card"><CardHeader title="Deine Mahlzeiten" eyebrow={`${entries.length} EINTRÄGE`}/><div className="meal-list">{mealTypes.map((meal, i) => { const items = entries.filter(e => e.meal === meal); const kcal = items.reduce((s,e) => s + e.kcal, 0); return <button type="button" className="meal-row meal-row-button" key={meal} onClick={() => onOpenMeal(meal)} aria-label={meal + " öffnen"}><div className="meal-icon">{mealIcons[i]}</div><div className="meal-info"><b>{meal}</b><span>{items.length ? items.map(e => e.foodName).join(', ') : 'Noch nichts eingetragen'}</span></div><b className="meal-calories">{items.length ? `${fmt(kcal)} kcal` : '–'}</b><ChevronRight size={16} className="meal-row-chevron"/></button>; })}</div></section>
     </div>
     <div className="dashboard-right">
       <section className="card water-card-compact"><div className="water-compact-line"><div><b>{waterBottles}</b><span>{waterBottles === 1 ? 'Flasche' : 'Flaschen'} getrunken</span><small>Ziel: {Math.max(1,Math.round(profile.waterGoalMl/500))} Flaschen</small></div><button type="button" className="bottle-add-button" onClick={onAddWater}><Plus size={16}/> Flasche</button></div><div className="water-progress"><div style={{ width: `${Math.min(100, water/profile.waterGoalMl*100)}%` }}/></div></section>
-      <section className="card dashboard-shortcuts-card"><button onClick={() => onNavigate('foods')}><ScanBarcode size={16}/> Lebensmittel</button><button onClick={() => onNavigate('progress')}><Activity size={16}/> Fortschritt</button><button onClick={() => onNavigate('recipes')}><ChefHat size={16}/> Rezepte</button></section>
+      
     </div>
   </div>;
 }
@@ -1237,7 +1235,7 @@ function DiaryPage({ selectedDate, recentEntryId, entries, totals, onDelete, onA
     <p className="page-intro" data-pookalories-tour="diary-intro">Dein Tagesrückblick für {dayLabel(selectedDate)}. Du kannst Mahlzeiten auch nachträglich ergänzen.</p>
     <section className="card meal-estimator-card">
       <CardHeader title="Mahlzeit beschreiben" eyebrow="SCHNELLTRACKING"/>
-      <p className="estimator-intro">Beschreibe dein Essen, diktiere es oder fotografiere deinen Teller. Pookie erstellt einen editierbaren Vorschlag für Lebensmittel und Portionsgrößen.</p>
+      <p className="estimator-intro">Beschreibe dein Essen oder diktiere es. Pookie erstellt einen editierbaren Vorschlag für Lebensmittel und Portionsgrößen.</p>
       <MealCaptureTools currentText={mealDescription} onDictatedText={setMealDescription} onPhotoSelected={onPhotoSelected} onBarcodeDetected={onBarcodeDetected}/>
       {photoPreview && <div className="meal-photo-preview"><img src={photoPreview} alt="Ausgewähltes Mahlzeitenfoto"/><div><b>Foto für die Mahlzeitenanalyse</b><span>Das Bild wird nur für die KI-Auswertung verwendet und nicht im Tagebuch gespeichert.</span><button type="button" className="text-action" onClick={onClearPhoto}>Foto entfernen</button></div></div>}
       <textarea className="meal-description-input" rows={3} value={mealDescription} onChange={e => setMealDescription(e.target.value)} placeholder="Beschreibe dein Essen, z. B. Skyr mit Banane und 2 Babybel …" aria-label="Mahlzeit beschreiben"/>{!mealDescription.trim() && !photoPreview && <small className="input-guidance">Bitte gib eine Essensbeschreibung in das Textfeld ein – oder nutze Foto bzw. Diktat.</small>}
