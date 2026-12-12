@@ -1103,7 +1103,7 @@ function App() {
           <button type="button" role="menuitem" onClick={() => launchQuickAction('barcode')}><ScanBarcode size={18}/><span><b>Barcode scannen</b><small>Produkt direkt erkennen</small></span></button>
           <button type="button" role="menuitem" onClick={() => launchQuickAction('voice')}><Mic size={18}/><span><b>Mahlzeit diktieren</b><small>Ins Mikrofon sprechen</small></span></button>
         </>}
-      </div>
+      </div>}
       <button type="button" className="quick-launcher-toggle" data-pookalories-tour="quick-add" aria-label={quickActionsOpen ? 'Schnellaktionen schließen' : 'Schnellaktionen öffnen'} aria-expanded={quickActionsOpen} onClick={() => setQuickActionsOpen(value => !value)}>{quickActionsOpen ? <X size={23}/> : <Plus size={24}/>}</button>
     </div>
     {selectedFood && <FoodModal food={selectedFood} grams={grams} setGrams={setGrams} meal={meal} setMeal={setMeal} onCancel={() => setSelectedFood(null)} onAdd={addFoodToDiary}/>}
