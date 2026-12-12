@@ -199,6 +199,7 @@ function App() {
   const [chatBusy, setChatBusy] = useState(false);
   const [quickActionsOpen, setQuickActionsOpen] = useState(false);
   const [mealComposerOpen, setMealComposerOpen] = useState(false);
+  const [mealComposerMode, setMealComposerMode] = useState<'choose' | 'describe'>('choose');
   const [pendingCaptureAction, setPendingCaptureAction] = useState<'voice' | 'barcode' | null>(null);
   const [recipeIdeas, setRecipeIdeas] = useState<RecipeIdea[]>([]);
   const [recipeLoading, setRecipeLoading] = useState(false);
@@ -917,7 +918,7 @@ function App() {
 
   function launchQuickAction(action: 'meal' | 'photo' | 'voice' | 'barcode') {
     setQuickActionsOpen(false); setMeal(selectedMeal);
-    if (action === 'meal') { setMealDescription(''); setMealComposerOpen(true); setPage('diary'); return; }
+    if (action === 'meal') { setMealDescription(''); setMealComposerMode('choose'); setMealComposerOpen(true); setPage('diary'); return; }
     if (action === 'photo') { setMealDescription(''); setMealEstimate(null); setMealPhotoPreview(''); setMealAiMessage(''); setPage('photo-analysis'); return; }
     if (action === 'voice') setMealComposerOpen(true);
     setPendingCaptureAction(action); setPage(action === 'barcode' ? 'foods' : 'diary');
@@ -1078,11 +1079,11 @@ function App() {
       <div className={page === 'settings' ? 'auth-panel-visible' : 'auth-panel-hidden'}><AuthPanel/></div>
       {page === 'more' && <MoreHub onNavigate={setPage}/>} 
       {page === 'dashboard' && <Dashboard profile={profile} totals={totals} entries={entries} workouts={workoutsForDay} water={waterToday} waterBottles={waterEntries.length} onNavigate={setPage} onAddWater={addWater} onQuickAdd={() => setPage('diary')} onOpenMeal={(mealType) => { setSelectedMeal(mealType); setPage('meal-detail'); }}/>}
-      {page === 'meal-detail' && <MealDetailPage meal={selectedMeal} selectedDate={selectedDate} entries={entries.filter(entry => entry.meal === selectedMeal)} onBack={() => setPage('dashboard')} onAddDescribed={() => { setMeal(selectedMeal); setMealDescription(''); setMealComposerOpen(true); setPage('diary'); }} onDelete={deleteEntry}/>}
+      {page === 'meal-detail' && <MealDetailPage meal={selectedMeal} selectedDate={selectedDate} entries={entries.filter(entry => entry.meal === selectedMeal)} onBack={() => setPage('dashboard')} onAddDescribed={() => { setMeal(selectedMeal); setMealDescription(''); setMealComposerMode('describe'); setMealComposerOpen(true); setPage('diary'); }} onDelete={deleteEntry}/>}
       {page === 'recap' && <DailyRecapPage selectedDate={selectedDate} totals={totals} entries={entries} waterBottles={waterEntries.length} workouts={workoutsForDay} onOpenDiary={() => setPage('diary')}/>}
       
       {page === 'photo-analysis' && <PhotoMealAnalysisPage preview={mealPhotoPreview} analyzing={mealAiAnalyzing} message={mealAiMessage} estimate={mealEstimate} onSelect={analyzeMealPhoto} onSave={addEstimatedMealToDiary} onBack={() => setPage('dashboard')} onReset={() => { mealAnalysisRequest.current += 1; setMealAiAnalyzing(false); setMealEstimate(null); setMealPhotoPreview(''); setMealAiMessage(''); }}/ >}
-      {page === 'diary' && <DiaryPage selectedDate={selectedDate} recentEntryId={recentEntryId} entries={entries} totals={totals} onDelete={deleteEntry} onAdd={() => setPage('foods')} showMealComposer={mealComposerOpen} mealDescription={mealDescription} setMealDescription={value => { mealAnalysisRequest.current += 1; setMealAiAnalyzing(false); setMealDescription(value); setMealEstimate(null); setMealSuggestionLookups({}); setMealAiMessage(''); }} meal={meal} setMeal={setMeal} estimate={mealEstimate} onAnalyze={analyzeMealDescription} analyzing={mealAiAnalyzing} aiMessage={mealAiMessage} onUpdateComponent={updateEstimatedComponent} onSaveEstimatedMeal={addEstimatedMealToDiary} suggestions={mealSuggestionLookups} onSearchUnknown={searchUnknownMealTerm} onUseSuggestion={useUnknownMealSuggestion} photoPreview={mealPhotoPreview} onPhotoSelected={analyzeMealPhoto} onClearPhoto={() => setMealPhotoPreview('')} onBarcodeDetected={handleBarcodeDetected}/>}
+      {page === 'diary' && <DiaryPage selectedDate={selectedDate} recentEntryId={recentEntryId} entries={entries} totals={totals} onDelete={deleteEntry} onAdd={() => { setMealComposerOpen(false); setPage('foods'); }} showMealComposer={mealComposerOpen} mealComposerMode={mealComposerMode} onChooseMealDescription={() => setMealComposerMode('describe')} mealDescription={mealDescription} setMealDescription={value => { mealAnalysisRequest.current += 1; setMealAiAnalyzing(false); setMealDescription(value); setMealEstimate(null); setMealSuggestionLookups({}); setMealAiMessage(''); }} meal={meal} setMeal={setMeal} estimate={mealEstimate} onAnalyze={analyzeMealDescription} analyzing={mealAiAnalyzing} aiMessage={mealAiMessage} onUpdateComponent={updateEstimatedComponent} onSaveEstimatedMeal={addEstimatedMealToDiary} suggestions={mealSuggestionLookups} onSearchUnknown={searchUnknownMealTerm} onUseSuggestion={useUnknownMealSuggestion} photoPreview={mealPhotoPreview} onPhotoSelected={analyzeMealPhoto} onClearPhoto={() => setMealPhotoPreview('')} onBarcodeDetected={handleBarcodeDetected}/>}
       {page === 'mascot' && <CommunityHub onOpenDiary={() => { markCommunityAction(today(), 'diary-viewed'); setPage('diary'); }} onOpenRecipes={() => setPage('recipes')} onOpenFriends={() => setPage('friends')}/>}
       {page === 'friends' && <FriendsHub/>}
       {page === 'recipes' && <RecipesPage recipes={recipesForPage} loading={recipeLoading} error={recipeError} expanded={expandedRecipes} onToggle={id => { markCommunityAction(today(), 'recipe-viewed'); setExpandedRecipes(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]); }} onRefresh={() => { setRecipeIdeas([]); setRecipeError(''); void loadRecipeIdeas(true); }} onUse={useRecipeIdea} veganOnly={veganOnly} onVeganOnlyChange={value => { setVeganOnly(value); try { localStorage.setItem('pookalories.vegan-only', String(value)); } catch { /* session preference remains active */ } setRecipeIdeas([]); setRecipeError(''); }} activeMeal={rotation.meal} nextMeal={rotation.nextMeal} countdown={rotation.countdown}/> }
@@ -1210,8 +1211,8 @@ function WeekCalendar({ selectedDate, trackedDates, onSelect, onToday }: { selec
   </div>;
 }
 
-function DiaryPage({ selectedDate, recentEntryId, entries, totals, onDelete, onAdd, showMealComposer, mealDescription, setMealDescription, meal, setMeal, estimate, onAnalyze, analyzing, aiMessage, onUpdateComponent, onSaveEstimatedMeal, suggestions, onSearchUnknown, onUseSuggestion, photoPreview, onPhotoSelected, onClearPhoto, onBarcodeDetected }: {
-  selectedDate: string; recentEntryId: string | null; entries: DiaryEntry[]; totals: DailyTotals; onDelete: (id: string) => void; onAdd: () => void; showMealComposer: boolean;
+function DiaryPage({ selectedDate, recentEntryId, entries, totals, onDelete, onAdd, showMealComposer, mealComposerMode, onChooseMealDescription, mealDescription, setMealDescription, meal, setMeal, estimate, onAnalyze, analyzing, aiMessage, onUpdateComponent, onSaveEstimatedMeal, suggestions, onSearchUnknown, onUseSuggestion, photoPreview, onPhotoSelected, onClearPhoto, onBarcodeDetected }: {
+  selectedDate: string; recentEntryId: string | null; entries: DiaryEntry[]; totals: DailyTotals; onDelete: (id: string) => void; onAdd: () => void; showMealComposer: boolean; mealComposerMode: 'choose' | 'describe'; onChooseMealDescription: () => void;
   mealDescription: string; setMealDescription: (value: string) => void; meal: MealType; setMeal: (value: MealType) => void;
   estimate: MealEstimate | null; onAnalyze: () => void; analyzing: boolean; aiMessage: string; onUpdateComponent: (id: string, grams: number) => void; onSaveEstimatedMeal: () => void;
   suggestions: Record<string, MealSuggestionLookup>; onSearchUnknown: (term: string) => void; onUseSuggestion: (term: string, food: FoodProduct) => void;
@@ -1220,7 +1221,14 @@ function DiaryPage({ selectedDate, recentEntryId, entries, totals, onDelete, onA
   return <div className="page-content">
     <p className="page-intro" data-pookalories-tour="diary-intro">Dein Tagesrückblick für {dayLabel(selectedDate)}. Du kannst Mahlzeiten auch nachträglich ergänzen.</p>
     {showMealComposer && <section className="card meal-estimator-card">
-      <CardHeader title="Mahlzeit erfassen" eyebrow="SCHNELLTRACKING"/>
+      {mealComposerMode === 'choose' ? <>
+        <CardHeader title="Mahlzeit erfassen" eyebrow="WAS MÖCHTEST DU TUN?"/>
+        <div className="meal-entry-choices">
+          <button type="button" className="meal-entry-choice" onClick={onChooseMealDescription}><span className="meal-entry-choice-icon"><Utensils size={21}/></span><span><b>Mahlzeit beschreiben</b><small>Essen in eigenen Worten eingeben oder diktieren</small></span><ChevronRight size={18}/></button>
+          <button type="button" className="meal-entry-choice" onClick={onAdd}><span className="meal-entry-choice-icon"><Plus size={21}/></span><span><b>Lebensmittel hinzufügen</b><small>Einzelne Produkte suchen und eintragen</small></span><ChevronRight size={18}/></button>
+        </div>
+      </> : <>
+      <CardHeader title="Mahlzeit beschreiben" eyebrow="SCHNELLTRACKING"/>
       <p className="estimator-intro">Beschreibe dein Essen oder diktiere es. Pookie erstellt einen editierbaren Vorschlag für Lebensmittel und Portionsgrößen.</p>
       <MealCaptureTools currentText={mealDescription} onDictatedText={setMealDescription} onPhotoSelected={onPhotoSelected} onBarcodeDetected={onBarcodeDetected}/>
       {photoPreview && <div className="meal-photo-preview"><img src={photoPreview} alt="Ausgewähltes Mahlzeitenfoto"/><div><b>Foto für die Mahlzeitenanalyse</b><span>Das Bild wird nur für die KI-Auswertung verwendet und nicht im Tagebuch gespeichert.</span><button type="button" className="text-action" onClick={onClearPhoto}>Foto entfernen</button></div></div>}
@@ -1232,6 +1240,7 @@ function DiaryPage({ selectedDate, recentEntryId, entries, totals, onDelete, onA
       {aiMessage && <p className="source-note" role="status">{aiMessage}</p>}
       {estimate && <MealEstimatePreview estimate={estimate} onUpdateComponent={onUpdateComponent} onSave={onSaveEstimatedMeal} suggestions={suggestions} onSearchUnknown={onSearchUnknown} onUseSuggestion={onUseSuggestion}/>}
       <p className="source-note">Lebensmittelwerte sind generische Durchschnittswerte, keine konkreten Markenprodukte. Der Prozentsatz beschreibt die Schätzsicherheit anhand der Erkennung und Portionsannahmen – keine gemessene Trefferquote.</p>
+      </>}
     </section>}
     <section className="card"><CardHeader title="Mahlzeiten nach Tageszeit" eyebrow={`${entries.length} EINTRÄGE · ${fmt(totals.kcal)} KCAL`}/>{entries.length ? <div className="diary-meal-groups">{mealTypes.map((type,index)=>{const items=entries.filter(entry=>entry.meal===type);return <section className="diary-meal-group" key={type}><div className="diary-meal-group-heading"><b>{['Frühstück','Mittagessen','Abendessen','Snacks'][index]}</b><span>{items.length} {items.length===1?'Eintrag':'Einträge'} · {fmt(items.reduce((sum,item)=>sum+item.kcal,0))} kcal</span></div>{items.length?items.map(e=><div className={`diary-item diary-item-rich ${recentEntryId===e.id?'just-added':''}`} key={e.id}><div className="meal-icon"><Utensils size={17}/></div><div className="diary-info"><b>{e.foodName}</b><span>{fmt(e.grams)} g gesamt · {fmt(e.proteinG)} g Protein</span>{e.components?.length?<small className="component-summary">{e.components.map(c=>`${c.foodName} ${fmt(c.grams)} g`).join(' · ')}</small>:null}{e.confidencePercent!=null&&<small className="confidence-inline">{e.confidenceKind==='portion-estimate'?'Schätzsicherheit':'Datenqualität'}: {e.confidencePercent}%</small>}</div><strong>{fmt(e.kcal)} kcal</strong><button className="icon-quiet" aria-label={`${e.foodName} entfernen`} onClick={()=>onDelete(e.id)}><Trash2 size={16}/></button></div>):<p className="diary-meal-empty">Noch keine Einträge.</p>}</section>})}</div>:<EmptyState title="Für diesen Tag gibt es noch keine Einträge" text="Du kannst ein Essen von gestern oder einem anderen ausgewählten Tag nachtragen."/>}<button className="outline-action" onClick={onAdd}><Plus size={16}/> Einzelnes Lebensmittel suchen</button></section>
   </div>;
