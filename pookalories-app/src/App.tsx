@@ -17,7 +17,7 @@ import { clearLocalPookaloriesGeminiKey, markPookaloriesTutorialCompleted, resto
 import { clearLocalPookaloriesAccount, restorePookaloriesAccount, syncPookalories } from './lib/cloudSync';
 import { supabase } from './lib/supabase';
 import {
-  Activity, Apple, ArrowDownToLine, BookOpen, Bot, Camera, ChefHat,
+  Activity, Apple, ArrowDownToLine, BookOpen, Bottle, Bot, Camera, ChefHat, CupSoda, GlassWater,
   Check, CheckCircle2, ShieldCheck, ChevronLeft, ChevronRight, CalendarDays, CircleHelp, Clock3, Droplets, Dumbbell, Egg, Footprints, Heart, House,
   Ellipsis, Mic, Moon, Plus, RefreshCw, ScanBarcode, Search, Settings, Sparkles, Star, Sun, Trash2,
   Utensils, Weight, X, type LucideIcon,
@@ -198,6 +198,7 @@ function App() {
   const [chatInput, setChatInput] = useState('');
   const [chatBusy, setChatBusy] = useState(false);
   const [quickActionsOpen, setQuickActionsOpen] = useState(false);
+  const [waterMenuOpen, setWaterMenuOpen] = useState(false);
   const [mealComposerOpen, setMealComposerOpen] = useState(false);
   const [mealComposerMode, setMealComposerMode] = useState<'choose' | 'describe'>('choose');
   const [pendingCaptureAction, setPendingCaptureAction] = useState<'voice' | 'barcode' | null>(null);
@@ -422,10 +423,9 @@ function App() {
     const next = { ...profile, ...patch, updatedAt: new Date().toISOString() };
     setProfile(next); await saveProfile(next);
   }
-  async function addWater() {
-    const bottleAmountMl = 500;
-    await db.waterEntries.add({ id: uid(), date: selectedDate, amountMl: bottleAmountMl, createdAt: new Date().toISOString() });
-    await refreshDaily(selectedDate); await refreshHistory(); showToast('Eine Flasche Wasser hinzugefügt.');
+  async function addWater(amountMl: number, container: 'Dose' | 'Glas' | 'Flasche') {
+    await db.waterEntries.add({ id: uid(), date: selectedDate, amountMl, createdAt: new Date().toISOString() });
+    await refreshDaily(selectedDate); await refreshHistory(); setWaterMenuOpen(false); showToast(`${container} Wasser (${amountMl} ml) getrackt.`);
   }
   async function deleteEntry(id: string) {
     await db.diaryEntries.delete(id); await refreshDaily(selectedDate); await refreshHistory(); showToast('Eintrag entfernt.');
@@ -918,7 +918,8 @@ function App() {
 
   function launchQuickAction(action: 'meal' | 'photo' | 'voice' | 'barcode') {
     setQuickActionsOpen(false); setMeal(selectedMeal);
-    if (action === 'meal') { setMealDescription(''); setMealComposerMode('choose'); setMealComposerOpen(true); return; }
+    if (action === 'meal') { setMealDescription(''); setMealComposerMode('choose'); setMealComposerOpen(true); setWaterMenuOpen(false); return; }
+    if (action === 'water') { setWaterMenuOpen(true); setMealComposerOpen(false); return; }
     if (action === 'photo') { setMealDescription(''); setMealEstimate(null); setMealPhotoPreview(''); setMealAiMessage(''); setPage('photo-analysis'); return; }
     if (action === 'voice') setMealComposerOpen(true);
     setPendingCaptureAction(action); setPage(action === 'barcode' ? 'foods' : 'diary');
@@ -1078,7 +1079,7 @@ function App() {
       </header>
       <div className={page === 'settings' ? 'auth-panel-visible' : 'auth-panel-hidden'}><AuthPanel/></div>
       {page === 'more' && <MoreHub onNavigate={setPage}/>} 
-      {page === 'dashboard' && <Dashboard profile={profile} totals={totals} entries={entries} workouts={workoutsForDay} water={waterToday} waterBottles={waterEntries.length} onNavigate={setPage} onAddWater={addWater} onQuickAdd={() => setPage('diary')} onOpenMeal={(mealType) => { setSelectedMeal(mealType); setPage('meal-detail'); }}/>}
+      {page === 'dashboard' && <Dashboard profile={profile} totals={totals} entries={entries} workouts={workoutsForDay} water={waterToday} waterBottles={waterEntries.length} onNavigate={setPage} onOpenWaterMenu={() => { setQuickActionsOpen(false); setMealComposerOpen(false); setWaterMenuOpen(true); }} onQuickAdd={() => setPage('diary')} onOpenMeal={(mealType) => { setSelectedMeal(mealType); setPage('meal-detail'); }}/> }
       {page === 'meal-detail' && <MealDetailPage meal={selectedMeal} selectedDate={selectedDate} entries={entries.filter(entry => entry.meal === selectedMeal)} onBack={() => setPage('dashboard')} onAddDescribed={() => { setMeal(selectedMeal); setMealDescription(''); setMealComposerMode('describe'); setMealComposerOpen(true); setPage('diary'); }} onDelete={deleteEntry}/>}
       {page === 'recap' && <DailyRecapPage selectedDate={selectedDate} totals={totals} entries={entries} waterBottles={waterEntries.length} workouts={workoutsForDay} onOpenDiary={() => setPage('diary')}/>}
       
@@ -1103,6 +1104,11 @@ function App() {
       <button className={page === 'more' || !['dashboard','diary','progress'].includes(page) ? 'active' : ''} onClick={() => setPage('more')}><Ellipsis size={19}/><span>Mehr</span></button>
     </nav>
     {quickActionsOpen && <button className="quick-launcher-scrim" aria-label="Schnellmenü schließen" onClick={() => setQuickActionsOpen(false)}/>}
+    {waterMenuOpen && <div className="water-submenu-fan" role="group" aria-label="Wasser hinzufügen">
+      <button type="button" className="water-submenu-action" onClick={() => void addWater(330, 'Dose')}><span className="water-submenu-icon"><CupSoda size={23}/></span><b>Dose</b><small>330 ml</small></button>
+      <button type="button" className="water-submenu-action" onClick={() => void addWater(250, 'Glas')}><span className="water-submenu-icon"><GlassWater size={23}/></span><b>Glas</b><small>250 ml</small></button>
+      <button type="button" className="water-submenu-action" onClick={() => void addWater(500, 'Flasche')}><span className="water-submenu-icon"><Bottle size={23}/></span><b>Flasche</b><small>500 ml</small></button>
+    </div>}
     {mealComposerOpen && mealComposerMode === 'choose' && <div className="meal-submenu-fan" role="group" aria-label="Mahlzeit erfassen">
       <button type="button" className="meal-submenu-action meal-submenu-describe" onClick={() => { setMealComposerMode('describe'); setMealComposerOpen(true); setQuickActionsOpen(false); setPage('diary'); }}>
         <span className="meal-submenu-icon"><Utensils size={21}/></span><span><b>Mahlzeit beschreiben</b><small>Text oder Diktat</small></span>
@@ -1116,6 +1122,7 @@ function App() {
         <button type="button" className="quick-orbit-action quick-orbit-barcode" role="menuitem" aria-label="Barcode scannen" onClick={() => launchQuickAction('barcode')}><span className="quick-orbit-icon"><ScanBarcode size={22}/></span><span className="quick-orbit-label">Barcode</span></button>
         <button type="button" className="quick-orbit-action quick-orbit-meal" role="menuitem" aria-label="Mahlzeit erfassen" onClick={() => launchQuickAction('meal')}><span className="quick-orbit-icon"><Utensils size={22}/></span><span className="quick-orbit-label">Mahlzeit<br/>erfassen</span></button>
         <button type="button" className="quick-orbit-action quick-orbit-photo" role="menuitem" aria-label="Foto aufnehmen" onClick={() => launchQuickAction('photo')}><span className="quick-orbit-icon"><Camera size={22}/></span><span className="quick-orbit-label">Foto</span></button>
+        <button type="button" className="quick-orbit-action quick-orbit-water" role="menuitem" aria-label="Wasser tracken" onClick={() => launchQuickAction('water')}><span className="quick-orbit-icon"><Droplets size={22}/></span><span className="quick-orbit-label">Wasser</span></button>
       </div>}
       <button type="button" className="quick-launcher-toggle desktop-quick-toggle" aria-label={quickActionsOpen ? 'Schnellaktionen schließen' : 'Schnellaktionen öffnen'} aria-expanded={quickActionsOpen} onClick={() => setQuickActionsOpen(value => !value)}>{quickActionsOpen ? <X size={23}/> : <Plus size={24}/>}</button>
     </div>
@@ -1153,8 +1160,8 @@ function PhotoMealAnalysisPage({ preview, analyzing, message, estimate, onSelect
  {!preview&&<div className="photo-analysis-hint"><Camera size={18}/><span>Gute Beleuchtung und eine freie Sicht auf den Teller helfen bei der Erkennung.</span></div>}</div>;
 }
 
-function Dashboard({ profile, totals, entries, workouts, water, waterBottles, onNavigate, onAddWater, onQuickAdd, onOpenMeal }: { 
-  profile: Profile; totals: DailyTotals; entries: DiaryEntry[]; workouts: WorkoutSession[]; water: number; waterBottles: number; onNavigate: (p: Page) => void; onAddWater: () => void; onQuickAdd: () => void; onOpenMeal: (meal: MealType) => void;
+function Dashboard({ profile, totals, entries, workouts, water, waterBottles, onNavigate, onOpenWaterMenu, onQuickAdd, onOpenMeal }: { 
+  profile: Profile; totals: DailyTotals; entries: DiaryEntry[]; workouts: WorkoutSession[]; water: number; waterBottles: number; onNavigate: (p: Page) => void; onOpenWaterMenu: () => void; onQuickAdd: () => void; onOpenMeal: (meal: MealType) => void;
 }) {
   const remaining = Math.max(0, profile.calorieGoal - totals.kcal); const percent = Math.min(100, totals.kcal / Math.max(1, profile.calorieGoal) * 100);
   const workoutKcal = workouts.reduce((sum, item) => sum + item.activeKcal, 0);
@@ -1170,7 +1177,7 @@ function Dashboard({ profile, totals, entries, workouts, water, waterBottles, on
       <section className="card"><CardHeader title="Deine Makros" eyebrow="HEUTE"/><div className="macro-grid">{macros.map(m => <div className="macro-card" key={m.name}><span className="macro-label"><i style={{ background: m.color }}/> {m.name}</span><b>{fmt(m.value)} g</b><small>Ziel: {fmt(m.goal)} g</small><div className="progress-track"><div className="progress-fill" style={{ width: `${Math.min(100, m.value / Math.max(m.goal, 1) * 100)}%`, background: m.color }}/></div></div>)}</div></section>
     </div>
     <div className="dashboard-right">
-      <section className="card water-card-compact"><div className="water-compact-line"><div><b>{waterBottles}</b><span>{waterBottles === 1 ? 'Flasche' : 'Flaschen'} getrunken</span><small>Ziel: {Math.max(1,Math.round(profile.waterGoalMl/500))} Flaschen</small></div><button type="button" className="bottle-add-button" onClick={onAddWater}><Plus size={16}/> Flasche</button></div><div className="water-progress"><div style={{ width: `${Math.min(100, water/profile.waterGoalMl*100)}%` }}/></div></section>
+      <section className="card water-card-compact"><div className="water-compact-line"><div><b>{waterBottles}</b><span>{waterBottles === 1 ? 'Flasche' : 'Flaschen'} getrunken</span><small>Ziel: {Math.max(1,Math.round(profile.waterGoalMl/500))} Flaschen</small></div><button type="button" className="bottle-add-button" onClick={onOpenWaterMenu}><Droplets size={16}/> Hinzufügen</button></div><div className="water-progress"><div style={{ width: `${Math.min(100, water/profile.waterGoalMl*100)}%` }}/></div></section>
       
     </div>
   </div>;
