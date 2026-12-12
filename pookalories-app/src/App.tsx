@@ -5,7 +5,7 @@ import MealCaptureTools, { BarcodeScannerButton } from './components/MealCapture
 import CommunityHub from './components/CommunityHub';
 import DailyQuestsWidget from './components/DailyQuestsWidget';
 import FriendsHub from './components/FriendsHub';
-import { markCommunityAction } from './lib/communityState';
+import { getCommunityState, markCommunityAction } from './lib/communityState';
 import { prepareMealPhoto } from './lib/mealPhoto';
 import 'barcode-detector/polyfill';
 import AuthPanel from './components/AuthPanel';
@@ -1133,6 +1133,17 @@ function Dashboard({ layout, profile, totals, entries, workouts, water, waterBot
 }) {
   const remaining = Math.max(0, profile.calorieGoal - totals.kcal); const percent = Math.min(100, totals.kcal / Math.max(1, profile.calorieGoal) * 100);
   const workoutKcal = workouts.reduce((sum, item) => sum + item.activeKcal, 0);
+  const [pookieState, setPookieState] = useState(() => getCommunityState());
+  useEffect(() => {
+    const refreshPookie = () => setPookieState(getCommunityState());
+    window.addEventListener('pookalories:data-changed', refreshPookie);
+    window.addEventListener('pookalories:data-imported', refreshPookie);
+    return () => {
+      window.removeEventListener('pookalories:data-changed', refreshPookie);
+      window.removeEventListener('pookalories:data-imported', refreshPookie);
+    };
+  }, []);
+  const pookieScore = pookieState.dailyScores[today()] ?? 0;
   const mealIcons = ['☀', '◉', '☾', '♡'];
   const macros = [
     { name: 'Protein', value: totals.proteinG, goal: profile.proteinGoalG, unit: 'g', color: 'var(--purple)' },
@@ -1149,7 +1160,7 @@ function Dashboard({ layout, profile, totals, entries, workouts, water, waterBot
     <div className="dashboard-right">
       <section className="card"><CardHeader title="Wasser trinken" eyebrow="HYDRATION"/><div className="water-summary"><div><b>{(water/1000).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})} l</b><span>von {(profile.waterGoalMl/1000).toLocaleString('de-DE')} Litern</span></div><Droplets size={28} color="var(--purple)"/></div><div className="water-progress"><div style={{ width: `${Math.min(100, water/profile.waterGoalMl*100)}%` }}/></div><div className="bottle-count">{waterBottles} {waterBottles === 1 ? 'Flasche' : 'Flaschen'} heute erfasst</div><div className="bottle-options">{[500,750,1000,1500].map(amount => <button key={amount} className="bottle-button" onClick={() => onAddWater(amount)}><Droplets size={14}/>{(amount/1000).toLocaleString('de-DE',{maximumFractionDigits:2})} l</button>)}</div></section>
       <section className="card"><CardHeader title="Schnell hinzufügen"/><div className="quick-grid"><QuickAction icon={Plus} label="Mahlzeit beschreiben" onClick={onQuickAdd}/><QuickAction icon={ScanBarcode} label="Barcode" onClick={() => onNavigate('foods')}/><QuickAction icon={Bot} label="Pookie AI" onClick={() => onNavigate('ai')}/><QuickAction icon={Activity} label="Fortschritt" onClick={() => onNavigate('progress')}/></div></section>
-      <section className="card pookie-card"><div><CardHeader title="Dein Pookie-Moment"/><p>Du musst nicht perfekt sein. Bleib neugierig, tracke in deinem Tempo und feiere kleine Fortschritte.</p></div><Pookie size={74}/></section>
+      <button type="button" className="card pookie-card pookie-wellbeing-card" onClick={() => onNavigate('mascot')} aria-label="Pookies Wohlbefinden und Entwicklung öffnen"><div className="pookie-wellbeing-copy"><span className="eyebrow">DEIN BEGLEITER</span><h2>Pookies Wohlbefinden</h2><p>{pookieScore > 0 ? `Heute schon ${pookieScore} von 10 Aufgaben geschafft. Pookie freut sich über deine kleinen Schritte!` : 'Pookie ist bereit für deinen Tag. Jeder kleine Schritt zählt.'}</p><div className="pookie-wellbeing-stats"><span><Sparkles size={13}/>{fmt(pookieState.xp)} XP</span><span><Star size={13}/>{fmt(pookieState.coins)} Pookie-Coins</span></div><small>Zum Pookie-Bereich <ChevronRight size={13}/></small></div><Pookie size={74}/></button>
     </div>
   </div>;
 }
