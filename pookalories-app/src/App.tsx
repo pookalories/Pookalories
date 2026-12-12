@@ -17,7 +17,7 @@ import { supabase } from './lib/supabase';
 import {
   Activity, Apple, ArrowDownToLine, BookOpen, Bot, Camera, ChefHat,
   Check, CheckCircle2, ShieldCheck, ChevronLeft, ChevronRight, CalendarDays, CircleHelp, Clock3, Droplets, Dumbbell, Egg, Footprints, Heart, House,
-  Menu, Mic, Moon, Plus, RefreshCw, ScanBarcode, Search, Settings, Sparkles, Star, Sun, Trash2,
+  Ellipsis, Mic, Moon, Plus, RefreshCw, ScanBarcode, Search, Settings, Sparkles, Star, Sun, Trash2,
   Utensils, Weight, X, type LucideIcon,
 } from 'lucide-react';
 import { createCustomFood, db, deleteCustomFood as removeCustomFood, exportAllData, getCurrentTrainingPlan, getPreferences, getProfile, getSavedFoods, getTrainingPreferences, importAllData, initializeDatabase, saveCurrentTrainingPlan, savePreferences, saveProfile, saveTrainingPreferences, toggleFoodFavorite } from './db';
@@ -644,7 +644,7 @@ function App() {
       const response = await fetch(apiUrl('/api/ai/meal-photo-estimate'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...aiRequestHeaders() },
-        body: JSON.stringify({ image: { mimeType: photo.mimeType, data: photo.data }, context: mealDescription.trim() }),
+        body: JSON.stringify({ image: { mimeType: photo.mimeType, data: photo.data } }),
         signal: AbortSignal.timeout(45000),
       });
       const data = await response.json().catch(() => ({})) as AiMealEstimateResult & { error?: string };
@@ -939,7 +939,7 @@ function App() {
     { id: 'diary', label: 'Tagebuch', icon: BookOpen },
     { id: 'recap', label: 'Rückblick', icon: CalendarDays },
     { id: 'progress', label: 'Fortschritt', icon: Activity },
-    { id: 'more', label: 'Mehr', icon: Menu },
+    { id: 'more', label: 'Mehr', icon: Ellipsis },
   ];
   const dateLabel = dayLabel(selectedDate);
   const greeting = new Date().getHours() < 11 ? 'Guten Morgen' : new Date().getHours() < 18 ? 'Hallo' : 'Guten Abend';
@@ -1074,7 +1074,7 @@ function App() {
       {page === 'dashboard' && <WeekCalendar selectedDate={selectedDate} trackedDates={trackedDates} onSelect={setSelectedDate} onToday={() => setSelectedDate(today())}/>}
       {page === 'more' && <MoreHub onNavigate={setPage}/>} 
       {page === 'dashboard' && <Dashboard layout={dashboardLayout} profile={profile} totals={totals} entries={entries} workouts={workoutsForDay} water={waterToday} waterBottles={waterEntries.length} onNavigate={setPage} onAddWater={addWater} onQuickAdd={() => setPage('diary')} onOpenMeal={(mealType) => { setSelectedMeal(mealType); setPage('meal-detail'); }}/>}
-      {page === 'meal-detail' && <MealDetailPage meal={selectedMeal} selectedDate={selectedDate} entries={entries.filter(entry => entry.meal === selectedMeal)} onBack={() => setPage('dashboard')} onAddDescribed={() => { setMeal(selectedMeal); setMealDescription(''); setPage('diary'); }} onAddFood={() => { setMeal(selectedMeal); setSearchText(''); setPage('foods'); }} onDelete={deleteEntry}/>}
+      {page === 'meal-detail' && <MealDetailPage meal={selectedMeal} selectedDate={selectedDate} entries={entries.filter(entry => entry.meal === selectedMeal)} onBack={() => setPage('dashboard')} onAddDescribed={() => { setMeal(selectedMeal); setMealDescription(''); setPage('diary'); }} onDelete={deleteEntry}/>}
       {page === 'recap' && <DailyRecapPage selectedDate={selectedDate} totals={totals} entries={entries} waterBottles={waterEntries.length} workouts={workoutsForDay} onOpenDiary={() => setPage('diary')}/>}
       
       {page === 'photo-analysis' && <PhotoMealAnalysisPage preview={mealPhotoPreview} analyzing={mealAiAnalyzing} message={mealAiMessage} estimate={mealEstimate} onSelect={analyzeMealPhoto} onSave={addEstimatedMealToDiary} onBack={() => setPage('dashboard')} onReset={() => { mealAnalysisRequest.current += 1; setMealAiAnalyzing(false); setMealEstimate(null); setMealPhotoPreview(''); setMealAiMessage(''); }}/ >}
@@ -1094,16 +1094,15 @@ function App() {
       <button className={page === 'dashboard' ? 'active' : ''} onClick={() => setPage('dashboard')}><House size={20}/><span>Home</span></button>
       <button className={page === 'diary' ? 'active' : ''} onClick={() => setPage('diary')}><BookOpen size={20}/><span>Tagebuch</span></button>
       <button className={page === 'recap' ? 'active' : ''} onClick={() => setPage('recap')}><CalendarDays size={20}/><span>Rückblick</span></button>
-      <button className="mobile-nav-add" aria-label="Mahlzeit hinzufügen" onClick={() => setQuickActionsOpen(value => !value)}><Plus size={27}/></button>
-      <button className={page === 'progress' ? 'active' : ''} onClick={() => setPage('progress')}><Activity size={20}/><span>Fortschritt</span></button>
-      <button className={page === 'more' || !['dashboard','diary','recap','progress'].includes(page) ? 'active' : ''} onClick={() => setPage('more')}><Menu size={20}/><span>Mehr</span></button>
+            <button className={page === 'progress' ? 'active' : ''} onClick={() => setPage('progress')}><Activity size={20}/><span>Fortschritt</span></button>
+      <button className={page === 'more' || !['dashboard','diary','recap','progress'].includes(page) ? 'active' : ''} onClick={() => setPage('more')}><Ellipsis size={20}/><span>Mehr</span></button>
     </nav>
     {quickActionsOpen && <button className="quick-launcher-scrim" aria-label="Schnellmenü schließen" onClick={() => setQuickActionsOpen(false)}/>}
     <div className={'quick-launcher ' + (quickActionsOpen ? 'is-open' : '')}>
       {quickActionsOpen && <div className="quick-launcher-menu" role="menu" aria-label="Schnellaktionen">
         {!mealChoiceOpen ? <>
           <button type="button" role="menuitem" onClick={() => setMealChoiceOpen(true)}><Utensils size={18}/><span><b>Mahlzeit tracken</b><small>Beschreibung, Barcode oder Diktat</small></span><ChevronRight size={16}/></button>
-          <button type="button" role="menuitem" onClick={() => launchQuickAction('photo')}><Camera size={18}/><span><b>Foto tracken</b><small>Mit Pookie visuell analysieren</small></span></button>
+          <button type="button" role="menuitem" onClick={() => launchQuickAction('photo')}><Camera size={18}/><span><b>Mahlzeit als Foto tracken</b><small>Mit Pookie visuell analysieren</small></span></button>
         </> : <>
           <button type="button" className="quick-menu-back" onClick={() => setMealChoiceOpen(false)}><ChevronLeft size={16}/> Zurück</button>
           <button type="button" role="menuitem" onClick={() => launchQuickAction('meal')}><Utensils size={18}/><span><b>Mahlzeit beschreiben</b><small>Text eingeben und analysieren</small></span></button>
@@ -1170,9 +1169,9 @@ function Dashboard({ layout, profile, totals, entries, workouts, water, waterBot
     </div>
   </div>;
 }
-function MealDetailPage({ meal, selectedDate, entries, onBack, onAddDescribed, onAddFood, onDelete }: {
+function MealDetailPage({ meal, selectedDate, entries, onBack, onAddDescribed, onDelete }: {
   meal: MealType; selectedDate: string; entries: DiaryEntry[];
-  onBack: () => void; onAddDescribed: () => void; onAddFood: () => void; onDelete: (id: string) => void;
+  onBack: () => void; onAddDescribed: () => void; onDelete: (id: string) => void;
 }) {
   const totals = entries.reduce((sum, entry) => ({
     kcal: sum.kcal + entry.kcal, proteinG: sum.proteinG + entry.proteinG,
@@ -1186,7 +1185,7 @@ function MealDetailPage({ meal, selectedDate, entries, onBack, onAddDescribed, o
     </section>
     <section className="card"><CardHeader title="Einträge dieser Mahlzeit" eyebrow={entries.length + ' EINTRÄGE'}/>
       {entries.length ? <div className="meal-detail-list">{entries.map(entry => <div className="meal-detail-entry" key={entry.id}><div className="meal-detail-entry-copy"><b>{entry.foodName}</b><span>{fmt(entry.grams)} g · {fmt(entry.kcal)} kcal</span>{entry.components?.length ? <small>{entry.components.map(component => component.foodName + ' ' + fmt(component.grams) + ' g').join(' · ')}</small> : null}</div><button className="icon-quiet" onClick={() => onDelete(entry.id)} aria-label={entry.foodName + ' aus der Mahlzeit entfernen'} title="Eintrag entfernen"><Trash2 size={16}/></button></div>)}</div> : <EmptyState title="Noch nichts eingetragen" text="Füge hier ein Essen hinzu. Du kannst es beschreiben, fotografieren, diktieren oder ein Lebensmittel suchen."/>}
-      <div className="meal-detail-actions"><button className="primary-button" onClick={onAddDescribed}><Plus size={16}/> Essen hinzufügen</button><button className="secondary-button" onClick={onAddFood}><Search size={16}/> Lebensmittel suchen</button></div>
+      <div className="meal-detail-actions"><button className="primary-button" onClick={onAddDescribed}><Plus size={16}/> Essen hinzufügen</button></div>
     </section>
   </div>;
 }
@@ -1569,7 +1568,7 @@ function MoreHub({ onNavigate }: { onNavigate: (page: Page) => void }) {
     ]},
     { title: 'Persönlich', items: [
       { page: 'ai', title: 'Pookie AI', description: 'Fragen und Unterstützung im Alltag', icon: Bot },
-      { page: 'settings', title: 'Einstellungen', description: 'Ziele, Darstellung und Datensicherung', icon: Settings },
+      { page: 'settings', title: 'Einstellungen', description: 'Ziele und Datensicherung', icon: Settings },
     ]},
   ];
   return <div className="more-hub page-content">
