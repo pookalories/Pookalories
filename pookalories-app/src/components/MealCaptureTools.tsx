@@ -346,7 +346,7 @@ export default function MealCaptureTools({ currentText, onDictatedText, onPhotoS
     event.target.value = '';
   }
 
-  return <div className="meal-capture-tools">
+  return <div className="meal-capture-tools meal-capture-tools-centered">
     <label className="capture-tool-button photo-capture-button">
       <Camera size={16}/> Foto analysieren
       <input ref={fileInput} type="file" accept="image/*" capture="environment" onChange={handlePhotoChange}/>
