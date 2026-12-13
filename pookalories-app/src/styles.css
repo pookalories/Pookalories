@@ -2227,3 +2227,15 @@ button{ -webkit-tap-highlight-color:transparent }
     animation-delay: .14s !important;
   }
 }
+
+
+/* Compact controls for moving diary entries and unobtrusive dashboard steps. */
+.diary-move-select{display:flex;align-items:center;flex:0 0 auto}
+.diary-move-select select{max-width:112px;min-width:0;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--text);padding:7px 22px 7px 8px;font:inherit;font-size:10px}
+.dashboard-steps-hint{display:flex;align-items:center;gap:6px;padding:2px 4px;color:var(--muted);font-size:10px;opacity:.78}
+.activity-workout-row>.icon-quiet{flex:0 0 auto}
+@media(max-width:570px){
+  .diary-move-select select{max-width:88px;padding:7px 17px 7px 6px;font-size:9px}
+  .activity-workout-row{gap:7px}
+  .activity-workout-row>strong{font-size:10px}
+}
