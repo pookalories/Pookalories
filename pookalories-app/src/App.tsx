@@ -66,8 +66,8 @@ const fallbackVeganRecipesBase: RecipeIdea[] = [
   { meal: 'Mittagessen', title: 'Bunte Bohnen-Reis-Bowl', description: 'Sättigende Bowl mit Kidneybohnen, Reis und knackigem Gemüse.', prepMinutes: 20, kcal: 560, proteinG: 19, carbsG: 91, fatG: 10, isVegan: true, ingredients: ['70 g Reis (roh)', '120 g Kidneybohnen', '100 g Mais', '½ Paprika', 'Limettensaft'], steps: ['Reis nach Packungsangabe kochen.', 'Bohnen und Mais abspülen.', 'Paprika würfeln und alles mit Limettensaft mischen.'], flexibleTip: 'Mit Salsa oder frischen Kräutern abrunden.' },
   { meal: 'Abendessen', title: 'Cremige Pilz-Spinat-Pasta', description: 'Pasta mit Champignons und Spinat in einer pflanzlichen Sauce.', prepMinutes: 20, kcal: 535, proteinG: 19, carbsG: 78, fatG: 14, isVegan: true, ingredients: ['80 g Nudeln', '120 g Champignons', '80 g Blattspinat', '100 ml Hafercuisine', '1 Knoblauchzehe'], steps: ['Nudeln kochen.', 'Pilze und Knoblauch anbraten.', 'Spinat und Hafercuisine zugeben und kurz köcheln.', 'Mit Nudeln vermengen.'], flexibleTip: 'Mit Erbsen wird die Sauce proteinreicher.' },
 ];
-function makeFallbackRecipe(meal: MealType, title: string, kcal: number, proteinG: number, carbsG: number, fatG: number, ingredients: string[], isVegan: boolean): RecipeIdea {
-  const timeSlot = meal === 'Snack' ? undefined : meal;
+function makeFallbackRecipe(meal: MealType, title: string, kcal: number, proteinG: number, carbsG: number, fatG: number, ingredients: string[], isVegan: boolean, snackTimeSlot?: 'Frühstück' | 'Mittagessen' | 'Abendessen'): RecipeIdea {
+  const timeSlot = meal === 'Snack' ? snackTimeSlot : meal;
   return {
     meal, ...(timeSlot ? { timeSlot } : {}), title,
     description: meal === 'Snack' ? 'Ein unkomplizierter Snack für zwischendurch.' : 'Ein alltagstaugliches Gericht mit einfachen Zutaten.',
@@ -92,11 +92,11 @@ function completeFallbackRotation(base: RecipeIdea[], vegan: boolean): RecipeIde
     makeFallbackRecipe('Abendessen', 'Knuspriger Tofu mit Gemüse', 495, 32, 42, 18, ['150 g Tofu', 'Brokkoli', 'Karotte', 'Sojasauce', '50 g Reis'], true),
     makeFallbackRecipe('Abendessen', 'Mediterrane Gemüsepfanne', 470, 16, 62, 17, ['Aubergine', 'Zucchini', 'Paprika', '150 g weiße Bohnen', 'Tomaten'], true),
     makeFallbackRecipe('Snack', 'Apfel mit Nussmus', 210, 5, 28, 10, ['1 Apfel', '15 g Erdnussmus'], true),
-    makeFallbackRecipe('Snack', 'Knusprige Kichererbsen', 190, 9, 25, 6, ['100 g Kichererbsen', 'Paprikapulver', '1 TL Öl'], true),
+    makeFallbackRecipe('Snack', 'Knusprige Kichererbsen', 190, 9, 25, 6, ['100 g Kichererbsen', 'Paprikapulver', '1 TL Öl'], true, 'Mittagessen'),
   ];
   const snackBreakfast = base.find(item => item.meal === 'Snack');
   const mains = base.filter(item => item.meal !== 'Snack');
-  const breakfastSnack = snackBreakfast ? { ...snackBreakfast, timeSlot: 'Frühstück' as const } : makeFallbackRecipe('Snack', 'Obst-Snack', 150, 2, 32, 2, ['1 Portion Obst'], vegan);
+  const breakfastSnack = snackBreakfast ? { ...snackBreakfast, timeSlot: 'Frühstück' as const } : makeFallbackRecipe('Snack', 'Obst-Snack', 150, 2, 32, 2, ['1 Portion Obst'], vegan, 'Frühstück');
   return [
     ...base.filter(item => item.meal !== 'Snack'),
     breakfastSnack,
