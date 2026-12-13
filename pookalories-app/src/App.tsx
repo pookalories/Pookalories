@@ -48,7 +48,7 @@ type Page = 'dashboard' | 'diary' | 'recap' | 'more' | 'recipes' | 'foods' | 'pr
 type RecipeIdea = { meal: MealType; timeSlot?: 'Frühstück' | 'Mittagessen' | 'Abendessen'; title: string; description: string; prepMinutes: number; kcal: number; proteinG: number; carbsG: number; fatG: number; ingredients: string[]; steps: string[]; flexibleTip: string; isVegan?: boolean; featuredVegan?: boolean };
 type MealSuggestionLookup = { status: 'loading' | 'done' | 'error'; products: FoodProduct[]; message?: string };
 type ExternalExercise = { id: number; name: string; description: string; category: string; muscles: string[]; secondaryMuscles: string[]; equipment: string[]; imageUrl?: string; videoUrl?: string; license: string; licenseUrl?: string; author: string; source: 'wger' };
-const fallbackRecipes: RecipeIdea[] = [
+const fallbackRecipesBase: RecipeIdea[] = [
   { meal: 'Frühstück', title: 'Skyr-Bananen-Bowl', description: 'Cremiger Skyr mit Haferflocken, Banane und knackigen Nüssen.', prepMinutes: 5, kcal: 455, proteinG: 34, carbsG: 55, fatG: 10, ingredients: ['250 g Skyr natur', '1 Banane', '40 g Haferflocken', '10 g gehackte Mandeln', 'Etwas Zimt'], steps: ['Skyr in eine Schüssel geben.', 'Banane in Scheiben schneiden und darauf verteilen.', 'Haferflocken und Mandeln ergänzen.', 'Mit Zimt abschmecken.'], flexibleTip: 'Tausche die Banane gegen Beeren oder einen Apfel.' },
   { meal: 'Mittagessen', title: 'Hähnchen-Reis-Bowl', description: 'Eine sättigende Bowl mit Gemüse und Joghurt-Kräuter-Dip.', prepMinutes: 25, kcal: 620, proteinG: 43, carbsG: 72, fatG: 16, ingredients: ['150 g Hähnchenbrust', '75 g Reis (roh)', '150 g Paprika und Gurke', '80 g Joghurt natur', '1 TL Olivenöl', 'Kräuter, Salz und Pfeffer'], steps: ['Reis nach Packungsangabe kochen.', 'Hähnchen würzen und in wenig Öl durchbraten.', 'Gemüse klein schneiden.', 'Joghurt mit Kräutern verrühren und alles in einer Bowl anrichten.'], flexibleTip: 'Für eine vegetarische Variante Kichererbsen oder Tofu verwenden.' },
   { meal: 'Abendessen', title: 'Schnelle Gemüse-Bohnen-Pfanne', description: 'Warme Pfanne mit Bohnen, Tomaten und etwas Feta.', prepMinutes: 20, kcal: 510, proteinG: 25, carbsG: 48, fatG: 20, ingredients: ['150 g Kidneybohnen (abgetropft)', '200 g gehackte Tomaten', '1 kleine Zucchini', '½ Zwiebel', '40 g Feta', '1 TL Olivenöl', 'Paprika und Oregano'], steps: ['Zwiebel und Zucchini klein schneiden.', 'Gemüse in Olivenöl kurz anbraten.', 'Tomaten und Bohnen zugeben und 10 Minuten köcheln lassen.', 'Würzen und mit Feta bestreuen.'], flexibleTip: 'Mit Vollkornbrot servieren oder Feta durch eine pflanzliche Alternative ersetzen.' },
@@ -57,7 +57,7 @@ const fallbackRecipes: RecipeIdea[] = [
   { meal: 'Mittagessen', title: 'Mediterraner Couscous-Salat', description: 'Schneller Couscous mit Gurke, Tomate und Feta.', prepMinutes: 15, kcal: 545, proteinG: 21, carbsG: 75, fatG: 17, ingredients: ['75 g Couscous', '100 g Gurke', '100 g Tomate', '40 g Feta', '1 TL Olivenöl', 'Zitronensaft'], steps: ['Couscous mit heißem Wasser quellen lassen.', 'Gemüse würfeln und Feta zerbröseln.', 'Alles mit Öl und Zitronensaft vermengen.'], flexibleTip: 'Für mehr Protein Kichererbsen ergänzen.' },
   { meal: 'Abendessen', title: 'Ofenlachs mit Kartoffeln', description: 'Ein unkompliziertes Blechgericht mit Lachs und Gemüse.', prepMinutes: 30, kcal: 610, proteinG: 38, carbsG: 58, fatG: 23, ingredients: ['150 g Lachsfilet', '200 g Kartoffeln', '100 g Brokkoli', '1 TL Olivenöl', 'Zitrone', 'Dill'], steps: ['Kartoffeln klein schneiden und 15 Minuten vorbacken.', 'Lachs und Brokkoli dazugeben.', 'Weitere 12–15 Minuten garen und mit Zitrone servieren.'], flexibleTip: 'Brokkoli lässt sich durch grüne Bohnen ersetzen.' },
 ];
-const fallbackVeganRecipes: RecipeIdea[] = [
+const fallbackVeganRecipesBase: RecipeIdea[] = [
   { meal: 'Frühstück', title: 'Apfel-Zimt-Porridge', description: 'Warmes Hafer-Porridge mit Apfel und Zimt – mit Wasser oder Pflanzendrink.', prepMinutes: 8, kcal: 390, proteinG: 11, carbsG: 67, fatG: 9, isVegan: true, ingredients: ['60 g Haferflocken', '200 ml Haferdrink oder Wasser', '1 kleiner Apfel', '1 TL Erdnussmus', 'Zimt'], steps: ['Haferflocken mit Haferdrink oder Wasser in einem Topf erwärmen.', 'Apfel würfeln und die Hälfte kurz mitköcheln lassen.', 'Porridge in eine Schüssel geben.', 'Mit restlichem Apfel, Erdnussmus und Zimt toppen.'], flexibleTip: 'Funktioniert auch mit Banane oder Birne.' },
   { meal: 'Mittagessen', title: 'Kichererbsen-Tomaten-Pfanne', description: 'Ein günstiges Vorratsgericht aus Kichererbsen, Tomaten und Reis.', prepMinutes: 18, kcal: 520, proteinG: 18, carbsG: 82, fatG: 11, isVegan: true, ingredients: ['150 g Kichererbsen (Dose, abgetropft)', '200 g gehackte Tomaten', '60 g Reis (roh)', '½ Zwiebel', '1 TL Öl', 'Paprika, Salz und Pfeffer'], steps: ['Reis nach Packungsangabe kochen.', 'Zwiebel würfeln und in wenig Öl glasig anbraten.', 'Tomaten und Kichererbsen zugeben und 10 Minuten köcheln lassen.', 'Würzen und mit dem Reis servieren.'], flexibleTip: 'Statt Reis passen Brot, Couscous oder Kartoffeln.' },
   { meal: 'Abendessen', title: 'Ofenkartoffel mit Kräuter-Hummus', description: 'Knusprige Kartoffeln mit Hummus und frischem Rohkost-Gemüse.', prepMinutes: 30, kcal: 480, proteinG: 14, carbsG: 73, fatG: 14, isVegan: true, ingredients: ['250 g Kartoffeln', '60 g Hummus', '½ Gurke', '1 Karotte', '1 TL Öl', 'Pfeffer und Kräuter'], steps: ['Backofen auf 210 °C Ober-/Unterhitze vorheizen.', 'Kartoffeln in Spalten schneiden, mit Öl vermengen und 25 Minuten backen.', 'Gurke und Karotte in Stifte schneiden.', 'Kartoffeln mit Hummus und Rohkost servieren.'], flexibleTip: 'Die Kartoffeln lassen sich auch in der Heißluftfritteuse zubereiten.' },
@@ -66,6 +66,45 @@ const fallbackVeganRecipes: RecipeIdea[] = [
   { meal: 'Mittagessen', title: 'Bunte Bohnen-Reis-Bowl', description: 'Sättigende Bowl mit Kidneybohnen, Reis und knackigem Gemüse.', prepMinutes: 20, kcal: 560, proteinG: 19, carbsG: 91, fatG: 10, isVegan: true, ingredients: ['70 g Reis (roh)', '120 g Kidneybohnen', '100 g Mais', '½ Paprika', 'Limettensaft'], steps: ['Reis nach Packungsangabe kochen.', 'Bohnen und Mais abspülen.', 'Paprika würfeln und alles mit Limettensaft mischen.'], flexibleTip: 'Mit Salsa oder frischen Kräutern abrunden.' },
   { meal: 'Abendessen', title: 'Cremige Pilz-Spinat-Pasta', description: 'Pasta mit Champignons und Spinat in einer pflanzlichen Sauce.', prepMinutes: 20, kcal: 535, proteinG: 19, carbsG: 78, fatG: 14, isVegan: true, ingredients: ['80 g Nudeln', '120 g Champignons', '80 g Blattspinat', '100 ml Hafercuisine', '1 Knoblauchzehe'], steps: ['Nudeln kochen.', 'Pilze und Knoblauch anbraten.', 'Spinat und Hafercuisine zugeben und kurz köcheln.', 'Mit Nudeln vermengen.'], flexibleTip: 'Mit Erbsen wird die Sauce proteinreicher.' },
 ];
+function makeFallbackRecipe(meal: MealType, title: string, kcal: number, proteinG: number, carbsG: number, fatG: number, ingredients: string[], isVegan: boolean): RecipeIdea {
+  const timeSlot = meal === 'Snack' ? undefined : meal;
+  return {
+    meal, ...(timeSlot ? { timeSlot } : {}), title,
+    description: meal === 'Snack' ? 'Ein unkomplizierter Snack für zwischendurch.' : 'Ein alltagstaugliches Gericht mit einfachen Zutaten.',
+    prepMinutes: 15, kcal, proteinG, carbsG, fatG, ingredients,
+    steps: ['Zutaten vorbereiten und klein schneiden.', 'In einer Pfanne oder einem Topf garen und würzen.', 'Abschmecken und frisch servieren.'],
+    flexibleTip: 'Zutaten und Portionsgröße kannst du nach deinem Geschmack anpassen.',
+    isVegan,
+  };
+}
+function completeFallbackRotation(base: RecipeIdea[], vegan: boolean): RecipeIdea[] {
+  const extras: RecipeIdea[] = [
+    makeFallbackRecipe('Frühstück', 'Overnight Oats mit Beeren', 405, 18, 62, 9, ['50 g Haferflocken', '150 g Sojajoghurt', '100 g Beeren', '1 TL Chiasamen'], vegan),
+    makeFallbackRecipe('Frühstück', 'Vollkorntoast mit Avocado', 390, 12, 43, 19, ['2 Scheiben Vollkorntoast', '½ Avocado', 'Tomate', 'Zitronensaft'], vegan),
+    makeFallbackRecipe('Frühstück', 'Birnen-Nuss-Porridge', 425, 14, 66, 12, ['60 g Haferflocken', '1 Birne', '10 g Walnüsse', '200 ml Pflanzendrink'], vegan),
+    makeFallbackRecipe('Frühstück', 'Herzhafte Frühstücks-Bowl', 440, 22, 48, 16, ['100 g Räuchertofu', '150 g Kartoffeln', 'Babyspinat', 'Paprikapulver'], vegan),
+    makeFallbackRecipe('Mittagessen', 'Linsen-Bulgur-Bowl', 575, 24, 88, 12, ['70 g Bulgur', '120 g Linsen', 'Gurke', 'Tomate', 'Zitronensaft'], true),
+    makeFallbackRecipe('Mittagessen', 'Vollkorn-Wrap mit Gemüse', 540, 23, 68, 17, ['1 Vollkornwrap', '100 g Hummus', 'Paprika', 'Salat', 'Gurke'], true),
+    makeFallbackRecipe('Mittagessen', 'Süßkartoffel-Kichererbsen-Teller', 590, 21, 86, 16, ['200 g Süßkartoffel', '120 g Kichererbsen', 'Babyspinat', 'Tahini'], true),
+    makeFallbackRecipe('Mittagessen', 'Tomaten-Bohnen-Pasta', 610, 25, 94, 13, ['80 g Vollkornnudeln', '150 g weiße Bohnen', '200 g Tomaten', 'Knoblauch'], true),
+    makeFallbackRecipe('Abendessen', 'Gemüse-Curry mit Reis', 560, 17, 84, 16, ['70 g Reis', '150 g Gemüse', '100 ml Kokosmilch light', 'Currypaste'], true),
+    makeFallbackRecipe('Abendessen', 'Zucchini-Linsen-Auflauf', 525, 27, 58, 18, ['1 Zucchini', '120 g Linsen', 'Tomatensauce', '30 g veganer Reibegenuss'], true),
+    makeFallbackRecipe('Abendessen', 'Knuspriger Tofu mit Gemüse', 495, 32, 42, 18, ['150 g Tofu', 'Brokkoli', 'Karotte', 'Sojasauce', '50 g Reis'], true),
+    makeFallbackRecipe('Abendessen', 'Mediterrane Gemüsepfanne', 470, 16, 62, 17, ['Aubergine', 'Zucchini', 'Paprika', '150 g weiße Bohnen', 'Tomaten'], true),
+    makeFallbackRecipe('Snack', 'Apfel mit Nussmus', 210, 5, 28, 10, ['1 Apfel', '15 g Erdnussmus'], true),
+    makeFallbackRecipe('Snack', 'Knusprige Kichererbsen', 190, 9, 25, 6, ['100 g Kichererbsen', 'Paprikapulver', '1 TL Öl'], true),
+  ];
+  const snackBreakfast = base.find(item => item.meal === 'Snack');
+  const mains = base.filter(item => item.meal !== 'Snack');
+  const breakfastSnack = snackBreakfast ? { ...snackBreakfast, timeSlot: 'Frühstück' as const } : makeFallbackRecipe('Snack', 'Obst-Snack', 150, 2, 32, 2, ['1 Portion Obst'], vegan);
+  return [
+    ...base.filter(item => item.meal !== 'Snack'),
+    breakfastSnack,
+    ...extras,
+  ];
+}
+const fallbackRecipes = completeFallbackRotation(fallbackRecipesBase, false);
+const fallbackVeganRecipes = completeFallbackRotation(fallbackVeganRecipesBase, true);
 const veganRotationOptions: Record<string, RecipeIdea[]> = {
   Frühstück: [
     fallbackVeganRecipes[0],
@@ -482,7 +521,7 @@ function App() {
 
   async function loadRecipeIdeas(force = false) {
     if (recipeLoading || (!force && recipeIdeas.length > 0)) return;
-    const cacheKey = 'pookalories-recipe-ideas-' + today() + '-' + (veganOnly ? 'vegan' : 'all');
+    const cacheKey = 'pookalories-recipe-ideas-21-v2-' + today() + '-' + (veganOnly ? 'vegan' : 'all');
     if (!force) {
       try {
         const cached = localStorage.getItem(cacheKey);
@@ -494,7 +533,7 @@ function App() {
     }
     if (!getAiApiKey()) {
       setRecipeIdeas(veganOnly ? fallbackVeganRecipes : fallbackRecipes);
-      setRecipeError('Ohne Gemini-Key sind nur Basisideen verfügbar. Mit deinem Gemini-Key erstellt Pookie 21 Rezepte: sieben pro Tageszeit inklusive Snack.');
+      setRecipeError('Ohne Gemini-Key zeigt Pookie 21 vorbereitete Rezepte: sieben pro Tageszeit inklusive Snack.');
       return;
     }
     setRecipeLoading(true); setRecipeError('');
@@ -1413,7 +1452,7 @@ function RecipesPage({ recipes, loading, error, expanded, onToggle, onRefresh, o
       <button className="primary-button" onClick={onRefresh} disabled={loading}><RefreshCw size={15} className={loading ? 'spin-icon' : ''}/>{loading ? 'Neue Ideen …' : 'Neue Ideen'}</button>
     </div>
     <p className="recipes-rotation-note">Für jede Tageszeit gibt es sieben Ideen: sechs Hauptgerichte und einen Snack. Der Countdown zeigt, wann die nächste Rezeptgruppe aktiv wird.</p>
-    {loading && <div className="recipe-loading" role="status"><Sparkles size={16}/> Pookie erstellt sieben passende Ideen. Die Basisrezepte bleiben währenddessen verfügbar …</div>}
+    {loading && <div className="recipe-loading" role="status"><Sparkles size={16}/> Pookie erstellt 21 passende Ideen. Die Basisrezepte bleiben währenddessen verfügbar …</div>}
     {error && <div className="recipe-error"><span>{error}</span><button className="text-action" onClick={onRefresh}>Erneut versuchen</button></div>}
     {(['Frühstück', 'Mittagessen', 'Abendessen'] as const).map(slot => {
       const group = recipes.filter(recipe => recipe.meal === slot || (recipe.meal === 'Snack' && recipe.timeSlot === slot));
@@ -1434,7 +1473,7 @@ function RecipesPage({ recipes, loading, error, expanded, onToggle, onRefresh, o
         })}</div>
       </section>;
     })}
-    {!loading && !recipes.length && !error && <section className="card"><EmptyState title="Noch keine Rezeptideen" text="Lass Pookie sieben Vorschläge zusammenstellen."/><button className="primary-button" onClick={onRefresh}>Rezeptideen erstellen</button></section>}
+    {!loading && !recipes.length && !error && <section className="card"><EmptyState title="Noch keine Rezeptideen" text="Lass Pookie 21 Vorschläge zusammenstellen."/><button className="primary-button" onClick={onRefresh}>Rezeptideen erstellen</button></section>}
     <p className="source-note">Nährwerte sind KI-basierte Orientierungswerte. Wenn du ein Rezept übernimmst, analysiert Pookie die Zutaten noch einmal für dein Tagebuch. Prüfe Mengen und Zutaten vor dem Speichern.</p>
   </div>;
 }
