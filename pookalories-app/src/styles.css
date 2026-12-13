@@ -2239,3 +2239,72 @@ button{ -webkit-tap-highlight-color:transparent }
   .activity-workout-row{gap:7px}
   .activity-workout-row>strong{font-size:10px}
 }
+
+
+/* Mobile diary entry layout: keep every control inside the viewport. */
+.sr-only{
+  position:absolute!important;
+  width:1px!important;
+  height:1px!important;
+  padding:0!important;
+  margin:-1px!important;
+  overflow:hidden!important;
+  clip:rect(0,0,0,0)!important;
+  white-space:nowrap!important;
+  border:0!important;
+}
+@media(max-width:570px){
+  .diary-item.diary-item-rich{
+    display:grid!important;
+    grid-template-columns:38px minmax(0,1fr) auto!important;
+    grid-template-areas:
+      "icon info calories"
+      "icon move remove"!important;
+    align-items:start!important;
+    column-gap:10px!important;
+    row-gap:8px!important;
+    width:100%!important;
+    max-width:100%!important;
+    box-sizing:border-box!important;
+    padding:13px 0!important;
+  }
+  .diary-item.diary-item-rich>.meal-icon{grid-area:icon;align-self:start}
+  .diary-item.diary-item-rich>.diary-info{
+    grid-area:info;
+    min-width:0!important;
+    width:100%!important;
+    overflow-wrap:anywhere!important;
+  }
+  .diary-item.diary-item-rich>.diary-info>b{
+    white-space:normal!important;
+    overflow-wrap:anywhere!important;
+    line-height:1.4!important;
+  }
+  .diary-item.diary-item-rich>.diary-info>span,
+  .diary-item.diary-item-rich>.diary-info>small{
+    white-space:normal!important;
+    overflow-wrap:anywhere!important;
+  }
+  .diary-item.diary-item-rich>strong{
+    grid-area:calories;
+    align-self:start;
+    padding-top:2px;
+    font-size:11px!important;
+  }
+  .diary-item.diary-item-rich>.diary-move-select{
+    grid-area:move;
+    min-width:0!important;
+    max-width:100%!important;
+  }
+  .diary-item.diary-item-rich>.diary-move-select select{
+    width:auto!important;
+    max-width:100%!important;
+    min-height:34px;
+    font-size:10px!important;
+  }
+  .diary-item.diary-item-rich>.icon-quiet{
+    grid-area:remove;
+    justify-self:end;
+    align-self:center;
+  }
+}
