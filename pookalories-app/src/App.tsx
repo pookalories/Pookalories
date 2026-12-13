@@ -105,6 +105,14 @@ function completeFallbackRotation(base: RecipeIdea[], vegan: boolean): RecipeIde
 }
 const fallbackRecipes = completeFallbackRotation(fallbackRecipesBase, false);
 const fallbackVeganRecipes = completeFallbackRotation(fallbackVeganRecipesBase, true);
+
+function getFallbackRecipesForSlot(source: RecipeIdea[], slot: 'Frühstück' | 'Mittagessen' | 'Abendessen'): RecipeIdea[] {
+  const mains = source.filter(item => item.meal === slot).slice(0, 6);
+  const snacks = source.filter(item => item.meal === 'Snack');
+  const slotIndex = ['Frühstück', 'Mittagessen', 'Abendessen'].indexOf(slot);
+  const snack = snacks.length ? snacks[slotIndex % snacks.length] : undefined;
+  return [...mains, ...(snack ? [{ ...snack, timeSlot: slot }] : [])];
+}
 const veganRotationOptions: Record<string, RecipeIdea[]> = {
   Frühstück: [
     fallbackVeganRecipes[0],
@@ -328,10 +336,13 @@ function App() {
     carbsG: acc.carbsG + e.carbsG, fatG: acc.fatG + e.fatG,
   }), initialTotals), [entries]);
   const waterToday = waterEntries.reduce((sum, e) => sum + e.amountMl, 0);
-  const visibleRecipeIdeas = recipeIdeas.length ? recipeIdeas : (veganOnly ? fallbackVeganRecipes : fallbackRecipes);
   const rotation = getRecipeRotation(clockNow);
+  const fallbackSetForDisplay = veganOnly ? fallbackVeganRecipes : fallbackRecipes;
+  const visibleRecipeIdeas = recipeIdeas.length ? recipeIdeas : getFallbackRecipesForSlot(fallbackSetForDisplay, rotation.meal);
   const veganFeature = getDailyVeganFeature(rotation.meal, today());
-  const recipesForPage = (showRecipeFavorites ? recipeFavorites : visibleRecipeIdeas).filter(item => !veganOnly || item.isVegan);
+  const recipesForPage = showRecipeFavorites
+    ? recipeFavorites.filter(item => !veganOnly || item.isVegan)
+    : visibleRecipeIdeas.filter(item => !veganOnly || item.isVegan).filter(item => item.meal === rotation.meal || (item.meal === 'Snack' && item.timeSlot === rotation.meal)).slice(0, 7);
 
   async function refreshSavedFoods() {
     setSavedFoods(await getSavedFoods());
@@ -535,7 +546,7 @@ function App() {
       } catch { /* Beschädigter Cache wird ignoriert und neu geladen. */ }
     }
     const fallbackSet = veganOnly ? fallbackVeganRecipes : fallbackRecipes;
-    const fallbackForSlot = fallbackSet.filter(item => item.meal === requestedSlot || (item.meal === 'Snack' && item.timeSlot === requestedSlot)).slice(0, 7);
+    const fallbackForSlot = getFallbackRecipesForSlot(fallbackSet, requestedSlot);
     if (!getAiApiKey()) {
       setRecipeIdeas(fallbackForSlot);
       setRecipeError('Ohne Gemini-Key nutzt Pookie vorbereitete Vorschläge für diese Tageszeit. Mit deinem Gemini-Key werden bei jedem Wechsel neue Rezepte erstellt.');
