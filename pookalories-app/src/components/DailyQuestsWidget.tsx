@@ -75,7 +75,10 @@ export default function DailyQuestsWidget({ open, onClose }: { open: boolean; on
     if (!loaded) return;
     const result = awardDailyQuestProgress(date, completed);
     setCommunity(result.state);
-    if (result.awarded > 0) setAchievement({ coins: result.awarded, perfect: result.perfectBonus > 0 });
+    if (result.awarded > 0) {
+      setAchievement({ coins: result.awarded, perfect: result.perfectBonus > 0 });
+      window.dispatchEvent(new Event('pookalories:community-changed'));
+    }
   }, [loaded, date, completed]);
 
   useEffect(() => {
