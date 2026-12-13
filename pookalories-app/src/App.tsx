@@ -19,7 +19,7 @@ import { supabase } from './lib/supabase';
 import {
   Activity, Apple, ArrowDownToLine, BookOpen, Bottle, Bot, Camera, ChefHat, CupSoda, GlassWater,
   Check, CheckCircle2, ShieldCheck, ChevronLeft, ChevronRight, CalendarDays, CircleHelp, Clock3, Droplets, Dumbbell, Egg, Footprints, Heart, House,
-  Ellipsis, Mic, Moon, Plus, RefreshCw, ScanBarcode, Search, Settings, Sparkles, Star, Sun, Trash2,
+  Ellipsis, Mic, Moon, Plus, RefreshCw, ScanBarcode, Search, Send, Settings, Sparkles, Star, Sun, Trash2,
   Utensils, Weight, X, type LucideIcon,
 } from 'lucide-react';
 import { createCustomFood, db, deleteCustomFood as removeCustomFood, exportAllData, getCurrentTrainingPlan, getPreferences, getProfile, getSavedFoods, getTrainingPreferences, importAllData, initializeDatabase, saveCurrentTrainingPlan, savePreferences, saveProfile, saveTrainingPreferences, toggleFoodFavorite } from './db';
