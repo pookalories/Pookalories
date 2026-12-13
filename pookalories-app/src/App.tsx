@@ -289,7 +289,7 @@ function App() {
   const visibleRecipeIdeas = recipeIdeas.length ? recipeIdeas : (veganOnly ? fallbackVeganRecipes : fallbackRecipes);
   const rotation = getRecipeRotation(clockNow);
   const veganFeature = getDailyVeganFeature(rotation.meal, today());
-  const recipesForPage = [veganFeature, ...visibleRecipeIdeas.filter(item => !veganOnly || item.isVegan)];
+  const recipesForPage = visibleRecipeIdeas.filter(item => !veganOnly || item.isVegan);
 
   async function refreshSavedFoods() {
     setSavedFoods(await getSavedFoods());
@@ -488,13 +488,13 @@ function App() {
         const cached = localStorage.getItem(cacheKey);
         if (cached) {
           const parsed = JSON.parse(cached) as RecipeIdea[];
-          if (Array.isArray(parsed) && parsed.length === 7 && mealTypes.every(type => parsed.some(item => item.meal === type))) { setRecipeIdeas(parsed); return; }
+          if (Array.isArray(parsed) && parsed.length === 21 && ['Frühstück', 'Mittagessen', 'Abendessen'].every(slot => parsed.filter(item => item.meal === slot).length === 6 && parsed.filter(item => item.meal === 'Snack' && item.timeSlot === slot).length === 1)) { setRecipeIdeas(parsed); return; }
         }
       } catch { /* Beschädigter Cache wird ignoriert und neu geladen. */ }
     }
     if (!getAiApiKey()) {
       setRecipeIdeas(veganOnly ? fallbackVeganRecipes : fallbackRecipes);
-      setRecipeError('Pookie zeigt dir sieben Basisrezepte. Mit einem Gemini-Key kannst du zusätzlich persönliche Rezeptideen generieren.');
+      setRecipeError('Ohne Gemini-Key sind nur Basisideen verfügbar. Mit deinem Gemini-Key erstellt Pookie 21 Rezepte: sieben pro Tageszeit inklusive Snack.');
       return;
     }
     setRecipeLoading(true); setRecipeError('');
@@ -513,7 +513,7 @@ function App() {
       if (!response.ok) throw new Error(data.error || 'Rezeptideen sind gerade nicht verfügbar.');
       const validMeals = new Set<MealType>(mealTypes);
       const valid = Array.isArray(data.recipes) ? data.recipes.filter(item =>
-        validMeals.has(item.meal) && typeof item.title === 'string' && item.title.trim().length > 0 &&
+        validMeals.has(item.meal) && (item.meal === 'Snack' ? ['Frühstück', 'Mittagessen', 'Abendessen'].includes(item.timeSlot || '') : item.timeSlot === item.meal) && typeof item.title === 'string' && item.title.trim().length > 0 &&
         typeof item.description === 'string' && item.description.trim().length > 0 &&
         typeof item.flexibleTip === 'string' && item.flexibleTip.trim().length > 0 &&
         Number.isFinite(item.prepMinutes) && item.prepMinutes > 0 &&
@@ -521,13 +521,13 @@ function App() {
         Array.isArray(item.ingredients) && item.ingredients.length >= 2 && item.ingredients.every(value => typeof value === 'string' && value.trim().length > 0) &&
         Array.isArray(item.steps) && item.steps.length >= 2 && item.steps.every(value => typeof value === 'string' && value.trim().length > 0) &&
         typeof item.isVegan === 'boolean' && (!veganOnly || item.isVegan)
-      ).slice(0, 7) : [];
-      if (valid.length !== 7 || !mealTypes.every(type => valid.some(item => item.meal === type))) throw new Error('Die KI hat keine sieben vollständigen Rezeptideen geliefert. Bitte erneut versuchen.');
+      ) : [];
+      if (valid.length !== 21 || !['Frühstück', 'Mittagessen', 'Abendessen'].every(slot => valid.filter(item => item.meal === slot).length === 6 && valid.filter(item => item.meal === 'Snack' && item.timeSlot === slot).length === 1)) throw new Error('Pookie hat nicht alle 21 Rezepte mit je einem Snack pro Tageszeit geliefert. Bitte erneut versuchen.');
       setRecipeIdeas(valid);
       try { localStorage.setItem(cacheKey, JSON.stringify(valid)); } catch { /* Rezeptideen bleiben im React-State verfügbar. */ }
     } catch (error) {
       setRecipeIdeas(current => current.length ? current : (veganOnly ? fallbackVeganRecipes : fallbackRecipes));
-      setRecipeError(`${error instanceof Error ? error.message : 'Rezeptideen konnten nicht geladen werden.'} Sieben Basisrezepte bleiben verfügbar.`);
+      setRecipeError(`${error instanceof Error ? error.message : 'Rezeptideen konnten nicht geladen werden.'} Die verfügbaren Basisrezepte bleiben erhalten.`);
     } finally { setRecipeLoading(false); }
   }
   function useRecipeIdea(recipe: RecipeIdea) {
@@ -1412,17 +1412,28 @@ function RecipesPage({ recipes, loading, error, expanded, onToggle, onRefresh, o
       <label className="vegan-switch"><input type="checkbox" checked={veganOnly} onChange={event => onVeganOnlyChange(event.target.checked)}/><span className="vegan-switch-track"/><b>Nur vegane Rezepte</b></label>
       <button className="primary-button" onClick={onRefresh} disabled={loading}><RefreshCw size={15} className={loading ? 'spin-icon' : ''}/>{loading ? 'Neue Ideen …' : 'Neue Ideen'}</button>
     </div>
-    <p className="recipes-rotation-note">Pookie erstellt sieben KI-Rezepte. Die vegane Tagesidee wird zusätzlich angezeigt. Öffne ein Rezept für Zutaten und Zubereitung.</p>
+    <p className="recipes-rotation-note">Für jede Tageszeit gibt es sieben Ideen: sechs Hauptgerichte und einen Snack. Der Countdown zeigt, wann die nächste Rezeptgruppe aktiv wird.</p>
     {loading && <div className="recipe-loading" role="status"><Sparkles size={16}/> Pookie erstellt sieben passende Ideen. Die Basisrezepte bleiben währenddessen verfügbar …</div>}
     {error && <div className="recipe-error"><span>{error}</span><button className="text-action" onClick={onRefresh}>Erneut versuchen</button></div>}
-    <div className="recipe-grid">{recipes.map(recipe => { const isOpen = expanded.includes(recipe.title); return <section className={'card recipe-card' + (recipe.featuredVegan ? ' recipe-vegan-feature' : '')} key={recipe.title}>
-      <div className="recipe-card-top"><span className="recipe-meal-tag">{recipe.featuredVegan ? 'VEGANE HAUSHALTS-IDEE' : recipe.meal}</span><span className="recipe-time"><Clock3 size={13}/> {recipe.prepMinutes} Min.</span></div>
-      <h3>{recipe.title}</h3><p className="recipe-description">{recipe.description}</p>
-      <div className="recipe-macros"><b>{fmt(recipe.kcal)} <small>kcal</small></b><span>{fmt(recipe.proteinG)} g Protein</span><span>{fmt(recipe.carbsG)} g KH</span><span>{fmt(recipe.fatG)} g Fett</span></div>
-      <button className="recipe-details-toggle" onClick={() => onToggle(recipe.title)}>{isOpen ? 'Details ausblenden' : 'Zutaten & Zubereitung'} <ChevronRight size={15} className={isOpen ? 'rotate-down' : ''}/></button>
-      {isOpen && <div className="recipe-details"><div><b>Zutaten</b><ul>{recipe.ingredients.map((item, index) => <li key={`${recipe.meal}-i-${index}`}>{item}</li>)}</ul></div><div><b>So geht’s</b><ol>{recipe.steps.map((item, index) => <li key={`${recipe.meal}-s-${index}`}>{item}</li>)}</ol></div><p className="recipe-flex-tip"><Sparkles size={14}/>{recipe.flexibleTip}</p></div>}
-      <button className="primary-button recipe-use-button" onClick={() => onUse(recipe)}><Plus size={15}/> Als Mahlzeit übernehmen</button>
-    </section>; })}</div>
+    {(['Frühstück', 'Mittagessen', 'Abendessen'] as const).map(slot => {
+      const group = recipes.filter(recipe => recipe.meal === slot || (recipe.meal === 'Snack' && recipe.timeSlot === slot));
+      const snack = group.find(recipe => recipe.meal === 'Snack');
+      const mains = group.filter(recipe => recipe.meal !== 'Snack');
+      return <section className="recipe-time-group" key={slot}>
+        <div className="recipe-time-group-heading"><div><p className="eyebrow">{slot === activeMeal ? 'JETZT AKTIV' : 'REZEPTROTATION'}</p><h2>{slot}</h2></div><span>{group.length} Ideen · inkl. 1 Snack</span></div>
+        <div className="recipe-grid">{[...mains, ...(snack ? [snack] : [])].map(recipe => {
+          const isOpen = expanded.includes(recipe.title);
+          return <section className="card recipe-card" key={recipe.title}>
+            <div className="recipe-card-top"><span className="recipe-meal-tag">{recipe.meal === 'Snack' ? 'SNACK' : slot}</span><span className="recipe-time"><Clock3 size={13}/> {recipe.prepMinutes} Min.</span></div>
+            <h3>{recipe.title}</h3><p className="recipe-description">{recipe.description}</p>
+            <div className="recipe-macros"><b>{fmt(recipe.kcal)} <small>kcal</small></b><span>{fmt(recipe.proteinG)} g Protein</span><span>{fmt(recipe.carbsG)} g KH</span><span>{fmt(recipe.fatG)} g Fett</span></div>
+            <button className="recipe-details-toggle" onClick={() => onToggle(recipe.title)}>{isOpen ? 'Details ausblenden' : 'Zutaten & Zubereitung'} <ChevronRight size={15} className={isOpen ? 'rotate-down' : ''}/></button>
+            {isOpen && <div className="recipe-details"><div><b>Zutaten</b><ul>{recipe.ingredients.map((item, index) => <li key={`${recipe.title}-i-${index}`}>{item}</li>)}</ul></div><div><b>So geht’s</b><ol>{recipe.steps.map((item, index) => <li key={`${recipe.title}-s-${index}`}>{item}</li>)}</ol></div><p className="recipe-flex-tip"><Sparkles size={14}/>{recipe.flexibleTip}</p></div>}
+            <button className="primary-button recipe-use-button" onClick={() => onUse(recipe)}><Plus size={15}/> Als Mahlzeit übernehmen</button>
+          </section>;
+        })}</div>
+      </section>;
+    })}
     {!loading && !recipes.length && !error && <section className="card"><EmptyState title="Noch keine Rezeptideen" text="Lass Pookie sieben Vorschläge zusammenstellen."/><button className="primary-button" onClick={onRefresh}>Rezeptideen erstellen</button></section>}
     <p className="source-note">Nährwerte sind KI-basierte Orientierungswerte. Wenn du ein Rezept übernimmst, analysiert Pookie die Zutaten noch einmal für dein Tagebuch. Prüfe Mengen und Zutaten vor dem Speichern.</p>
   </div>;
