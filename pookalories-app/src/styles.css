@@ -1646,3 +1646,69 @@ button{ -webkit-tap-highlight-color:transparent }
  .water-submenu-icon{width:35px!important;height:35px!important}
 }
 @media(prefers-reduced-motion:reduce){.water-submenu-fan{animation:none!important}.water-submenu-action{transition:none!important}}
+
+
+/* Pookie meal parser chat composer */
+.meal-chat-card{gap:16px;padding:clamp(14px,3vw,22px)}
+.meal-chat-topline{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:13px;border-bottom:1px solid var(--line)}
+.meal-chat-topline h2{margin:4px 0 0;font-size:19px;letter-spacing:-.02em}
+.meal-type-select-compact{min-width:132px;gap:4px}
+.meal-type-select-compact select{min-width:0;width:100%;padding:9px 28px 9px 10px;border-radius:11px;font-size:11px}
+.meal-chat-thread{display:grid;gap:13px;min-height:110px}
+.meal-chat-assistant{display:flex;align-items:flex-start;gap:10px;max-width:94%}
+.meal-chat-avatar{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:12px;background:var(--purple-soft);color:var(--purple)}
+.meal-chat-assistant>div{min-width:0;padding:12px 14px;border:1px solid var(--line);border-radius:4px 16px 16px 16px;background:var(--surface2)}
+.meal-chat-assistant b{display:block;font-size:12px;color:var(--text)}
+.meal-chat-assistant p{margin:5px 0 0;color:var(--muted);font-size:11px;line-height:1.55}
+.meal-chat-user{justify-self:end;max-width:88%;padding:11px 14px;border:1px solid color-mix(in srgb,var(--purple) 25%,var(--line));border-radius:16px 4px 16px 16px;background:var(--purple-soft);color:var(--text);font-size:12px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.meal-chat-compose{display:grid;gap:9px;padding:10px;border:1px solid var(--line);border-radius:16px;background:var(--bg);transition:border-color .18s ease,box-shadow .18s ease}
+.meal-chat-compose:focus-within{border-color:var(--purple);box-shadow:0 0 0 3px color-mix(in srgb,var(--purple) 12%,transparent)}
+.meal-chat-input{min-height:62px;max-height:160px;resize:vertical;border:0!important;background:transparent!important;box-shadow:none!important;padding:5px!important;font-size:13px!important;outline:none!important}
+.meal-chat-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.meal-chat-hint{font-size:9px;color:var(--muted);font-weight:750;letter-spacing:.04em;text-transform:uppercase}
+.meal-chat-action-buttons{display:flex;align-items:center;gap:8px}
+.meal-chat-send,.dictation-trigger{min-height:39px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 13px;border:0;border-radius:12px;font:inherit;font-size:11px;font-weight:800;cursor:pointer;transition:transform .15s ease,opacity .15s ease,background .15s ease}
+.meal-chat-send{background:var(--purple);color:white;box-shadow:0 5px 14px color-mix(in srgb,var(--purple) 24%,transparent)}
+.meal-chat-send:disabled{opacity:.42;cursor:not-allowed;box-shadow:none}
+.meal-chat-send:not(:disabled):active,.dictation-trigger:active{transform:scale(.96)}
+.dictation-control{position:relative;display:grid;gap:5px}
+.dictation-trigger{min-width:106px;background:var(--surface2);border:1px solid var(--line);color:var(--text)}
+.dictation-trigger.is-listening{border-color:var(--purple);background:var(--purple-soft);color:var(--purple)}
+.dictation-modal-backdrop{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:18px;background:rgba(7,12,25,.68);backdrop-filter:blur(8px);animation:dictation-backdrop-in .18s ease both}
+.dictation-modal{width:min(440px,100%);display:grid;gap:16px;padding:20px;border:1px solid color-mix(in srgb,var(--purple) 25%,var(--line));border-radius:22px;background:var(--surface);color:var(--text);box-shadow:0 24px 80px rgba(0,0,0,.32);animation:dictation-modal-in .22s cubic-bezier(.2,.8,.2,1) both}
+.dictation-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.dictation-modal-head h3{margin:5px 0 0;font-size:19px}
+.dictation-waveform{height:94px;display:flex;align-items:center;justify-content:center;gap:4px;padding:12px;border-radius:16px;background:var(--purple-soft);overflow:hidden}
+.dictation-waveform i{display:block;width:4px;height:var(--wave-height);max-height:68px;min-height:7px;border-radius:99px;background:linear-gradient(180deg,#b9a2ff,#8057db);opacity:.68;transform:scaleY(.5);transform-origin:center;transition:transform .18s ease,opacity .18s ease}
+.dictation-waveform.active i{opacity:1;animation:dictation-wave 680ms ease-in-out var(--wave-delay) infinite alternate}
+.dictation-timer{display:flex;align-items:center;gap:7px;font-size:10px;color:var(--muted);font-weight:750}
+.recording-dot,.dictation-timer>span{width:7px;height:7px;border-radius:50%;background:var(--muted)}
+.recording-dot{background:#e879a5;box-shadow:0 0 0 4px color-mix(in srgb,#e879a5 18%,transparent);animation:dictation-pulse 1.2s ease infinite}
+.dictation-transcript{min-height:90px;max-height:180px;overflow:auto;padding:13px;border:1px solid var(--line);border-radius:13px;background:var(--bg);font-size:13px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.dictation-modal-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.dictation-modal-actions button{min-height:43px;justify-content:center;font-size:11px}
+.dictation-modal .capture-tool-note{font-size:9px;line-height:1.5}
+.meal-chat-card .meal-estimate-preview{margin-top:0}
+.meal-thinking-dots{display:flex;gap:4px;margin-top:8px}
+.meal-thinking-dots i{width:5px;height:5px;border-radius:50%;background:var(--purple);animation:dictation-pulse .8s ease infinite alternate}
+.meal-thinking-dots i:nth-child(2){animation-delay:.15s}.meal-thinking-dots i:nth-child(3){animation-delay:.3s}
+@keyframes dictation-wave{from{transform:scaleY(.22)}to{transform:scaleY(1)}}
+@keyframes dictation-backdrop-in{from{opacity:0}to{opacity:1}}
+@keyframes dictation-modal-in{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:570px){
+ .meal-chat-card{padding:14px;gap:14px}
+ .meal-chat-topline{align-items:flex-start}
+ .meal-chat-topline h2{font-size:17px}
+ .meal-type-select-compact{min-width:116px;max-width:46%}
+ .meal-chat-assistant{max-width:100%}
+ .meal-chat-user{max-width:92%}
+ .meal-chat-actions{align-items:flex-end}
+ .meal-chat-hint{max-width:86px;line-height:1.35}
+ .meal-chat-action-buttons{gap:6px}
+ .meal-chat-send,.dictation-trigger{min-height:41px;padding:8px 10px;font-size:10px}
+ .dictation-trigger{min-width:94px}
+ .dictation-modal{padding:17px;border-radius:19px}
+ .dictation-waveform{height:84px;gap:3px}
+ .dictation-waveform i{width:3px}
+}
+@media(prefers-reduced-motion:reduce){.dictation-modal-backdrop,.dictation-modal{animation:none}.dictation-waveform.active i,.meal-thinking-dots i{animation:none}}
