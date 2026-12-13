@@ -254,6 +254,8 @@ function App() {
   const [mealComposerMode, setMealComposerMode] = useState<'choose' | 'describe'>('choose');
   const [pendingCaptureAction, setPendingCaptureAction] = useState<'voice' | 'barcode' | null>(null);
   const [recipeIdeas, setRecipeIdeas] = useState<RecipeIdea[]>([]);
+  const [recipeFavorites, setRecipeFavorites] = useState<RecipeIdea[]>(() => { try { const saved = JSON.parse(localStorage.getItem('pookalories.recipe-favorites.v1') || '[]'); return Array.isArray(saved) ? saved : []; } catch { return []; } });
+  const [showRecipeFavorites, setShowRecipeFavorites] = useState(false);
   const [recipeLoading, setRecipeLoading] = useState(false);
   const [recipeError, setRecipeError] = useState('');
   const [expandedRecipes, setExpandedRecipes] = useState<string[]>([]);
@@ -328,7 +330,7 @@ function App() {
   const visibleRecipeIdeas = recipeIdeas.length ? recipeIdeas : (veganOnly ? fallbackVeganRecipes : fallbackRecipes);
   const rotation = getRecipeRotation(clockNow);
   const veganFeature = getDailyVeganFeature(rotation.meal, today());
-  const recipesForPage = visibleRecipeIdeas.filter(item => !veganOnly || item.isVegan);
+  const recipesForPage = (showRecipeFavorites ? recipeFavorites : visibleRecipeIdeas).filter(item => !veganOnly || item.isVegan);
 
   async function refreshSavedFoods() {
     setSavedFoods(await getSavedFoods());
@@ -461,7 +463,7 @@ function App() {
 
   useEffect(() => { const open=()=>setPage('calculator'); window.addEventListener('pookalories:open-calculator',open); return ()=>window.removeEventListener('pookalories:open-calculator',open); }, []);
   useEffect(() => { if (!toast) return; const timer = window.setTimeout(() => setToast(''), 2600); return () => clearTimeout(timer); }, [toast]);
-  useEffect(() => { if (ready && profile && !recipeIdeas.length && !recipeLoading && !recipeError) void loadRecipeIdeas(); }, [ready, profile, savedFoods, veganOnly]);
+  useEffect(() => { if (ready && profile) { setRecipeIdeas([]); setRecipeError(''); void loadRecipeIdeas(true, rotation.meal); } }, [ready, profile, veganOnly, rotation.meal]);
   function showToast(message: string) { setToast(message); }
 
   async function changeTheme(next: ThemeMode) {
@@ -519,21 +521,23 @@ function App() {
     setEntryMode('authenticated');
   }
 
-  async function loadRecipeIdeas(force = false) {
-    if (recipeLoading || (!force && recipeIdeas.length > 0)) return;
-    const cacheKey = 'pookalories-recipe-ideas-21-v2-' + today() + '-' + (veganOnly ? 'vegan' : 'all');
+  async function loadRecipeIdeas(force = false, requestedSlot: MealType = rotation.meal) {
+    if (recipeLoading) return;
+    const cacheKey = 'pookalories-recipe-ideas-v3-' + today() + '-' + requestedSlot + '-' + (veganOnly ? 'vegan' : 'all');
     if (!force) {
       try {
         const cached = localStorage.getItem(cacheKey);
         if (cached) {
           const parsed = JSON.parse(cached) as RecipeIdea[];
-          if (Array.isArray(parsed) && parsed.length === 21 && ['Frühstück', 'Mittagessen', 'Abendessen'].every(slot => parsed.filter(item => item.meal === slot).length === 6 && parsed.filter(item => item.meal === 'Snack' && item.timeSlot === slot).length === 1)) { setRecipeIdeas(parsed); return; }
+          if (Array.isArray(parsed) && parsed.length === 7 && parsed.filter(item => item.meal !== 'Snack').length === 6 && parsed.filter(item => item.meal === 'Snack' && item.timeSlot === requestedSlot).length === 1) { setRecipeIdeas(parsed); return; }
         }
       } catch { /* Beschädigter Cache wird ignoriert und neu geladen. */ }
     }
+    const fallbackSet = veganOnly ? fallbackVeganRecipes : fallbackRecipes;
+    const fallbackForSlot = fallbackSet.filter(item => item.meal === requestedSlot || (item.meal === 'Snack' && item.timeSlot === requestedSlot)).slice(0, 7);
     if (!getAiApiKey()) {
-      setRecipeIdeas(veganOnly ? fallbackVeganRecipes : fallbackRecipes);
-      setRecipeError('Ohne Gemini-Key zeigt Pookie 21 vorbereitete Rezepte: sieben pro Tageszeit inklusive Snack.');
+      setRecipeIdeas(fallbackForSlot);
+      setRecipeError('Ohne Gemini-Key nutzt Pookie vorbereitete Vorschläge für diese Tageszeit. Mit deinem Gemini-Key werden bei jedem Wechsel neue Rezepte erstellt.');
       return;
     }
     setRecipeLoading(true); setRecipeError('');
@@ -545,6 +549,7 @@ function App() {
           proteinGoalG: profile?.proteinGoalG ?? 100,
           preferences: savedFoods.filter(food => food.isFavorite).slice(0, 8).map(food => food.name),
           veganOnly,
+          timeSlot: requestedSlot,
         }),
         signal: AbortSignal.timeout(65000),
       });
@@ -552,7 +557,7 @@ function App() {
       if (!response.ok) throw new Error(data.error || 'Rezeptideen sind gerade nicht verfügbar.');
       const validMeals = new Set<MealType>(mealTypes);
       const valid = Array.isArray(data.recipes) ? data.recipes.filter(item =>
-        validMeals.has(item.meal) && (item.meal === 'Snack' ? ['Frühstück', 'Mittagessen', 'Abendessen'].includes(item.timeSlot || '') : item.timeSlot === item.meal) && typeof item.title === 'string' && item.title.trim().length > 0 &&
+        validMeals.has(item.meal) && (item.meal === 'Snack' ? item.timeSlot === requestedSlot : item.meal === requestedSlot && item.timeSlot === requestedSlot) && typeof item.title === 'string' && item.title.trim().length > 0 &&
         typeof item.description === 'string' && item.description.trim().length > 0 &&
         typeof item.flexibleTip === 'string' && item.flexibleTip.trim().length > 0 &&
         Number.isFinite(item.prepMinutes) && item.prepMinutes > 0 &&
@@ -561,13 +566,22 @@ function App() {
         Array.isArray(item.steps) && item.steps.length >= 2 && item.steps.every(value => typeof value === 'string' && value.trim().length > 0) &&
         typeof item.isVegan === 'boolean' && (!veganOnly || item.isVegan)
       ) : [];
-      if (valid.length !== 21 || !['Frühstück', 'Mittagessen', 'Abendessen'].every(slot => valid.filter(item => item.meal === slot).length === 6 && valid.filter(item => item.meal === 'Snack' && item.timeSlot === slot).length === 1)) throw new Error('Pookie hat nicht alle 21 Rezepte mit je einem Snack pro Tageszeit geliefert. Bitte erneut versuchen.');
+      if (valid.length !== 7 || valid.filter(item => item.meal === 'Snack').length !== 1 || valid.filter(item => item.meal === requestedSlot).length !== 6) throw new Error('Pookie hat keine vollständige Rotation mit sechs Gerichten und einem Snack geliefert. Bitte erneut versuchen.');
       setRecipeIdeas(valid);
       try { localStorage.setItem(cacheKey, JSON.stringify(valid)); } catch { /* Rezeptideen bleiben im React-State verfügbar. */ }
     } catch (error) {
-      setRecipeIdeas(current => current.length ? current : (veganOnly ? fallbackVeganRecipes : fallbackRecipes));
-      setRecipeError(`${error instanceof Error ? error.message : 'Rezeptideen konnten nicht geladen werden.'} Die verfügbaren Basisrezepte bleiben erhalten.`);
+      setRecipeIdeas(fallbackForSlot);
+      setRecipeError(`${error instanceof Error ? error.message : 'Rezeptideen konnten nicht geladen werden.'} Pookie zeigt vorübergehend vorbereitete Vorschläge.`);
     } finally { setRecipeLoading(false); }
+  }
+  function toggleRecipeFavorite(recipe: RecipeIdea) {
+    setRecipeFavorites(current => {
+      const exists = current.some(item => item.title === recipe.title && item.meal === recipe.meal);
+      const next = exists ? current.filter(item => !(item.title === recipe.title && item.meal === recipe.meal)) : [{ ...recipe }, ...current];
+      try { localStorage.setItem('pookalories.recipe-favorites.v1', JSON.stringify(next)); } catch { /* Favoriten bleiben bis zum Neuladen im Speicher. */ }
+      showToast(exists ? 'Rezept aus Favoriten entfernt.' : 'Rezept gespeichert.');
+      return next;
+    });
   }
   function useRecipeIdea(recipe: RecipeIdea) {
     setMeal(recipe.meal);
@@ -1138,7 +1152,7 @@ function App() {
       {page === 'diary' && <DiaryPage selectedDate={selectedDate} recentEntryId={recentEntryId} entries={entries} totals={totals} onDelete={deleteEntry} onAdd={() => { setMealComposerOpen(false); setPage('foods'); }} showMealComposer={mealComposerOpen} mealComposerMode={mealComposerMode} mealDescription={mealDescription} setMealDescription={value => { mealAnalysisRequest.current += 1; setMealAiAnalyzing(false); setMealDescription(value); setMealEstimate(null); setMealSuggestionLookups({}); setMealAiMessage(''); }} meal={meal} setMeal={setMeal} estimate={mealEstimate} onAnalyze={analyzeMealDescription} analyzing={mealAiAnalyzing} aiMessage={mealAiMessage} onUpdateComponent={updateEstimatedComponent} onSaveEstimatedMeal={addEstimatedMealToDiary} suggestions={mealSuggestionLookups} onSearchUnknown={searchUnknownMealTerm} onUseSuggestion={useUnknownMealSuggestion}/>}
       {page === 'mascot' && <CommunityHub onOpenDiary={() => { markCommunityAction(today(), 'diary-viewed'); setPage('diary'); }} onOpenRecipes={() => setPage('recipes')} onOpenFriends={() => setPage('friends')}/>}
       {page === 'friends' && <FriendsHub/>}
-      {page === 'recipes' && <RecipesPage recipes={recipesForPage} loading={recipeLoading} error={recipeError} expanded={expandedRecipes} onToggle={id => { markCommunityAction(today(), 'recipe-viewed'); setExpandedRecipes(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]); }} onRefresh={() => { setRecipeIdeas([]); setRecipeError(''); void loadRecipeIdeas(true); }} onUse={useRecipeIdea} veganOnly={veganOnly} onVeganOnlyChange={value => { setVeganOnly(value); try { localStorage.setItem('pookalories.vegan-only', String(value)); } catch { /* session preference remains active */ } setRecipeIdeas([]); setRecipeError(''); }} activeMeal={rotation.meal} nextMeal={rotation.nextMeal} countdown={rotation.countdown}/> }
+      {page === 'recipes' && <RecipesPage recipes={recipesForPage} favorites={recipeFavorites} showingFavorites={showRecipeFavorites} onShowFavorites={setShowRecipeFavorites} onToggleFavorite={toggleRecipeFavorite} loading={recipeLoading} error={recipeError} expanded={expandedRecipes} onToggle={id => { markCommunityAction(today(), 'recipe-viewed'); setExpandedRecipes(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]); }} onRefresh={() => { setRecipeIdeas([]); setRecipeError(''); void loadRecipeIdeas(true, rotation.meal); }} onUse={useRecipeIdea} veganOnly={veganOnly} onVeganOnlyChange={value => { setVeganOnly(value); try { localStorage.setItem('pookalories.vegan-only', String(value)); } catch { /* session preference remains active */ } setRecipeIdeas([]); setRecipeError(''); }} activeMeal={rotation.meal} nextMeal={rotation.nextMeal} countdown={rotation.countdown}/> }
       {page === 'foods' && <FoodsPage searchText={searchText} setSearchText={setSearchText} foods={foods} savedFoods={savedFoods} searching={searching} error={searchError} barcode={barcode} setBarcode={setBarcode} onSearch={runFoodSearch} onBarcode={runBarcodeSearch} onScanBarcode={handleBarcodeDetected} onSelect={food => { setSelectedFood(food); setGrams('100'); }} onToggleFavorite={toggleFavorite} onCreateCustomFood={addCustomFood} onDeleteCustomFood={deleteOwnFood}/ >}
       {page === 'training' && <TrainingPage selectedDate={selectedDate} preferences={trainingPreferences ?? defaultTrainingPreferences()} plan={trainingPlan} sessions={workoutsForDay} loading={trainingLoading} error={trainingError} onSavePreferences={saveTrainingPrefs} onGenerate={generateTrainingPlan} onComplete={completeWorkout} fitnessSearch={fitnessSearch} setFitnessSearch={setFitnessSearch} fitnessExercises={fitnessExercises} fitnessSearching={fitnessSearching} fitnessSearchError={fitnessSearchError} onSearchFitness={searchFitnessExercises}/> }
       {page === 'progress' && <ProgressPage selectedDate={selectedDate} totals={totals} entries={entries} water={waterToday} weights={weights} weightInput={weightInput} setWeightInput={setWeightInput} onAddWeight={addWeight} steps={stepsForDay} workouts={workoutsForDay} healthSyncing={healthSyncing} onSyncSteps={syncHealthSteps}/> }
@@ -1436,48 +1450,44 @@ function CustomFoodForm({ onCancel, onCreate }: {
   </form>;
 }
 
-function RecipesPage({ recipes, loading, error, expanded, onToggle, onRefresh, onUse, veganOnly, onVeganOnlyChange, activeMeal, nextMeal, countdown }: {
-  recipes: RecipeIdea[]; loading: boolean; error: string; expanded: string[];
+function RecipesPage({ recipes, favorites, showingFavorites, onShowFavorites, onToggleFavorite, loading, error, expanded, onToggle, onRefresh, onUse, veganOnly, onVeganOnlyChange, activeMeal, nextMeal, countdown }: {
+  recipes: RecipeIdea[]; favorites: RecipeIdea[]; showingFavorites: boolean; onShowFavorites: (value: boolean) => void; onToggleFavorite: (recipe: RecipeIdea) => void;
+  loading: boolean; error: string; expanded: string[];
   onToggle: (id: string) => void; onRefresh: () => void; onUse: (recipe: RecipeIdea) => void;
   veganOnly: boolean; onVeganOnlyChange: (value: boolean) => void;
   activeMeal: MealType; nextMeal: MealType; countdown: string;
 }) {
   return <div className="page-content recipes-page">
     <div className="recipe-rotation-banner">
-      <div><p className="eyebrow">LIVE-REZEPTROTATION</p><h2>{activeMeal} ist jetzt dran</h2><p>Als Nächstes: {nextMeal}</p></div>
-      <div className="recipe-countdown"><Clock3 size={15}/><span>Wechsel in</span><b>{countdown}</b></div>
+      <div><p className="eyebrow">LIVE-REZEPTROTATION</p><h2>{showingFavorites ? 'Deine gespeicherten Rezepte' : `${activeMeal} ist jetzt dran`}</h2><p>{showingFavorites ? `${favorites.length} Favoriten gespeichert` : `Als Nächstes: ${nextMeal}`}</p></div>
+      {!showingFavorites && <div className="recipe-countdown"><Clock3 size={15}/><span>Neue Rotation in</span><b>{countdown}</b></div>}
     </div>
     <div className="recipes-filter-row">
       <label className="vegan-switch"><input type="checkbox" checked={veganOnly} onChange={event => onVeganOnlyChange(event.target.checked)}/><span className="vegan-switch-track"/><b>Nur vegane Rezepte</b></label>
-      <button className="primary-button" onClick={onRefresh} disabled={loading}><RefreshCw size={15} className={loading ? 'spin-icon' : ''}/>{loading ? 'Neue Ideen …' : 'Neue Ideen'}</button>
+      <div className="recipe-actions"><button className={showingFavorites ? 'secondary-button' : 'secondary-button active'} onClick={() => onShowFavorites(false)}>Aktuelle Rezepte</button><button className={showingFavorites ? 'secondary-button active' : 'secondary-button'} onClick={() => onShowFavorites(true)}><Heart size={15}/> Favoriten ({favorites.length})</button>{!showingFavorites && <button className="primary-button" onClick={onRefresh} disabled={loading}><RefreshCw size={15} className={loading ? 'spin-icon' : ''}/>{loading ? 'Neue Ideen …' : 'Neue Rotation'}</button>}</div>
     </div>
-    <p className="recipes-rotation-note">Für jede Tageszeit gibt es sieben Ideen: sechs Hauptgerichte und einen Snack. Der Countdown zeigt, wann die nächste Rezeptgruppe aktiv wird.</p>
-    {loading && <div className="recipe-loading" role="status"><Sparkles size={16}/> Pookie erstellt 21 passende Ideen. Die Basisrezepte bleiben währenddessen verfügbar …</div>}
+    {!showingFavorites && <p className="recipes-rotation-note">Hier siehst du nur die Rezepte für die aktuelle Tageszeit. Beim Countdown-Wechsel erstellt Pookie eine neue Rotation mit sechs Gerichten und einem Snack.</p>}
+    {loading && <div className="recipe-loading" role="status"><Sparkles size={16}/> Pookie erstellt sieben neue Ideen für {activeMeal} …</div>}
     {error && <div className="recipe-error"><span>{error}</span><button className="text-action" onClick={onRefresh}>Erneut versuchen</button></div>}
-    {(['Frühstück', 'Mittagessen', 'Abendessen'] as const).map(slot => {
-      const group = recipes.filter(recipe => recipe.meal === slot || (recipe.meal === 'Snack' && recipe.timeSlot === slot));
-      const snack = group.find(recipe => recipe.meal === 'Snack');
-      const mains = group.filter(recipe => recipe.meal !== 'Snack');
-      return <section className="recipe-time-group" key={slot}>
-        <div className="recipe-time-group-heading"><div><p className="eyebrow">{slot === activeMeal ? 'JETZT AKTIV' : 'REZEPTROTATION'}</p><h2>{slot}</h2></div><span>{group.length} Ideen · inkl. 1 Snack</span></div>
-        <div className="recipe-grid">{[...mains, ...(snack ? [snack] : [])].map(recipe => {
-          const isOpen = expanded.includes(recipe.title);
-          return <section className="card recipe-card" key={recipe.title}>
-            <div className="recipe-card-top"><span className="recipe-meal-tag">{recipe.meal === 'Snack' ? 'SNACK' : slot}</span><span className="recipe-time"><Clock3 size={13}/> {recipe.prepMinutes} Min.</span></div>
-            <h3>{recipe.title}</h3><p className="recipe-description">{recipe.description}</p>
-            <div className="recipe-macros"><b>{fmt(recipe.kcal)} <small>kcal</small></b><span>{fmt(recipe.proteinG)} g Protein</span><span>{fmt(recipe.carbsG)} g KH</span><span>{fmt(recipe.fatG)} g Fett</span></div>
-            <button className="recipe-details-toggle" onClick={() => onToggle(recipe.title)}>{isOpen ? 'Details ausblenden' : 'Zutaten & Zubereitung'} <ChevronRight size={15} className={isOpen ? 'rotate-down' : ''}/></button>
-            {isOpen && <div className="recipe-details"><div><b>Zutaten</b><ul>{recipe.ingredients.map((item, index) => <li key={`${recipe.title}-i-${index}`}>{item}</li>)}</ul></div><div><b>So geht’s</b><ol>{recipe.steps.map((item, index) => <li key={`${recipe.title}-s-${index}`}>{item}</li>)}</ol></div><p className="recipe-flex-tip"><Sparkles size={14}/>{recipe.flexibleTip}</p></div>}
-            <button className="primary-button recipe-use-button" onClick={() => onUse(recipe)}><Plus size={15}/> Als Mahlzeit übernehmen</button>
-          </section>;
-        })}</div>
-      </section>;
-    })}
-    {!loading && !recipes.length && !error && <section className="card"><EmptyState title="Noch keine Rezeptideen" text="Lass Pookie 21 Vorschläge zusammenstellen."/><button className="primary-button" onClick={onRefresh}>Rezeptideen erstellen</button></section>}
+    {recipes.length > 0 ? <section className="recipe-time-group">
+      {!showingFavorites && <div className="recipe-time-group-heading"><div><p className="eyebrow">JETZT AKTIV</p><h2>{activeMeal}</h2></div><span>{recipes.length} Ideen · inkl. Snack</span></div>}
+      <div className="recipe-grid">{recipes.map(recipe => {
+        const isOpen = expanded.includes(recipe.title);
+        const isFavorite = favorites.some(item => item.title === recipe.title && item.meal === recipe.meal);
+        return <section className="card recipe-card" key={`${recipe.meal}-${recipe.title}`}>
+          <div className="recipe-card-top"><span className="recipe-meal-tag">{recipe.meal === 'Snack' ? 'SNACK' : recipe.meal}</span><span className="recipe-time"><Clock3 size={13}/> {recipe.prepMinutes} Min.</span></div>
+          <div className="recipe-title-row"><h3>{recipe.title}</h3><button className={`recipe-favorite-button ${isFavorite ? 'is-favorite' : ''}`} onClick={() => onToggleFavorite(recipe)} aria-label={isFavorite ? 'Aus Favoriten entfernen' : 'Rezept favorisieren'} title={isFavorite ? 'Aus Favoriten entfernen' : 'Rezept favorisieren'}><Heart size={19} fill={isFavorite ? 'currentColor' : 'none'}/></button></div>
+          <p className="recipe-description">{recipe.description}</p>
+          <div className="recipe-macros"><b>{fmt(recipe.kcal)} <small>kcal</small></b><span>{fmt(recipe.proteinG)} g Protein</span><span>{fmt(recipe.carbsG)} g KH</span><span>{fmt(recipe.fatG)} g Fett</span></div>
+          <button className="recipe-details-toggle" onClick={() => onToggle(recipe.title)}>{isOpen ? 'Details ausblenden' : 'Zutaten & Zubereitung'} <ChevronRight size={15} className={isOpen ? 'rotate-down' : ''}/></button>
+          {isOpen && <div className="recipe-details"><div><b>Zutaten</b><ul>{recipe.ingredients.map((item, index) => <li key={`${recipe.title}-i-${index}`}>{item}</li>)}</ul></div><div><b>So geht’s</b><ol>{recipe.steps.map((item, index) => <li key={`${recipe.title}-s-${index}`}>{item}</li>)}</ol></div><p className="recipe-flex-tip"><Sparkles size={14}/>{recipe.flexibleTip}</p></div>}
+          <button className="primary-button recipe-use-button" onClick={() => onUse(recipe)}><Plus size={15}/> Als Mahlzeit übernehmen</button>
+        </section>;
+      })}</div>
+    </section> : !loading && <section className="card"><EmptyState title={showingFavorites ? 'Noch keine Rezeptfavoriten' : 'Noch keine Rezeptideen'} text={showingFavorites ? 'Tippe auf das Herz eines Rezepts, um es hier dauerhaft zu speichern.' : 'Pookie kann neue Vorschläge für diese Tageszeit erstellen.'}/>{!showingFavorites && <button className="primary-button" onClick={onRefresh}>Neue Rezepte erstellen</button>}</section>}
     <p className="source-note">Nährwerte sind KI-basierte Orientierungswerte. Wenn du ein Rezept übernimmst, analysiert Pookie die Zutaten noch einmal für dein Tagebuch. Prüfe Mengen und Zutaten vor dem Speichern.</p>
   </div>;
 }
-
 function TrainingPage({ selectedDate, preferences, plan, sessions, loading, error, onSavePreferences, onGenerate, onComplete, fitnessSearch, setFitnessSearch, fitnessExercises, fitnessSearching, fitnessSearchError, onSearchFitness }: {
   selectedDate: string; preferences: TrainingPreferences; plan: TrainingPlan | null; sessions: WorkoutSession[]; loading: boolean; error: string;
   onSavePreferences: (value: TrainingPreferences) => void; onGenerate: (preferences: TrainingPreferences) => void; onComplete: (workout: PlannedWorkout) => void;
