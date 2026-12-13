@@ -257,6 +257,7 @@ function App() {
   const [recipeFavorites, setRecipeFavorites] = useState<RecipeIdea[]>(() => { try { const saved = JSON.parse(localStorage.getItem('pookalories.recipe-favorites.v1') || '[]'); return Array.isArray(saved) ? saved : []; } catch { return []; } });
   const [showRecipeFavorites, setShowRecipeFavorites] = useState(false);
   const [recipeLoading, setRecipeLoading] = useState(false);
+  const recipeRequest = useRef(0);
   const [recipeError, setRecipeError] = useState('');
   const [expandedRecipes, setExpandedRecipes] = useState<string[]>([]);
   const [veganOnly, setVeganOnly] = useState(() => { try { return localStorage.getItem('pookalories.vegan-only') === 'true'; } catch { return false; } });
@@ -522,7 +523,7 @@ function App() {
   }
 
   async function loadRecipeIdeas(force = false, requestedSlot: MealType = rotation.meal) {
-    if (recipeLoading) return;
+    const requestId = ++recipeRequest.current;
     const cacheKey = 'pookalories-recipe-ideas-v3-' + today() + '-' + requestedSlot + '-' + (veganOnly ? 'vegan' : 'all');
     if (!force) {
       try {
@@ -554,6 +555,7 @@ function App() {
         signal: AbortSignal.timeout(65000),
       });
       const data = await response.json() as { recipes?: RecipeIdea[]; error?: string };
+      if (requestId !== recipeRequest.current) return;
       if (!response.ok) throw new Error(data.error || 'Rezeptideen sind gerade nicht verfügbar.');
       const validMeals = new Set<MealType>(mealTypes);
       const valid = Array.isArray(data.recipes) ? data.recipes.filter(item =>
@@ -570,9 +572,10 @@ function App() {
       setRecipeIdeas(valid);
       try { localStorage.setItem(cacheKey, JSON.stringify(valid)); } catch { /* Rezeptideen bleiben im React-State verfügbar. */ }
     } catch (error) {
+      if (requestId !== recipeRequest.current) return;
       setRecipeIdeas(fallbackForSlot);
       setRecipeError(`${error instanceof Error ? error.message : 'Rezeptideen konnten nicht geladen werden.'} Pookie zeigt vorübergehend vorbereitete Vorschläge.`);
-    } finally { setRecipeLoading(false); }
+    } finally { if (requestId === recipeRequest.current) setRecipeLoading(false); }
   }
   function toggleRecipeFavorite(recipe: RecipeIdea) {
     setRecipeFavorites(current => {
