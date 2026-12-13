@@ -72,6 +72,50 @@ jobs:
           npx capacitor-assets generate --android --iconBackgroundColor '#8B5CE6' --iconBackgroundColorDark '#6331B5' --splashBackgroundColor '#F7F1FF' --splashBackgroundColorDark '#211A30'
           npx cap sync android
 
+      - name: Register Android Google OAuth callback
+        working-directory: pookalories-app
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          path = Path('android/app/src/main/AndroidManifest.xml')
+          ET.register_namespace('android', 'http://schemas.android.com/apk/res/android')
+          android = '{http://schemas.android.com/apk/res/android}'
+          tree = ET.parse(path)
+          root = tree.getroot()
+          launcher = None
+          for activity in root.iter('activity'):
+              for intent_filter in activity.findall('intent-filter'):
+                  actions = [item.get(android + 'name') for item in intent_filter.findall('action')]
+                  categories = [item.get(android + 'name') for item in intent_filter.findall('category')]
+                  if 'android.intent.action.MAIN' in actions and 'android.intent.category.LAUNCHER' in categories:
+                      launcher = activity
+                      break
+              if launcher is not None:
+                  break
+          if launcher is None:
+              raise SystemExit('Capacitor launcher activity not found')
+          exists = any(
+              data.get(android + 'scheme') == 'pookalories'
+              and data.get(android + 'host') == 'auth'
+              and data.get(android + 'path') == '/callback'
+              for filt in launcher.findall('intent-filter')
+              for data in filt.findall('data')
+          )
+          if not exists:
+              filt = ET.SubElement(launcher, 'intent-filter')
+              ET.SubElement(filt, 'action', {android + 'name': 'android.intent.action.VIEW'})
+              ET.SubElement(filt, 'category', {android + 'name': 'android.intent.category.DEFAULT'})
+              ET.SubElement(filt, 'category', {android + 'name': 'android.intent.category.BROWSABLE'})
+              ET.SubElement(filt, 'data', {
+                  android + 'scheme': 'pookalories',
+                  android + 'host': 'auth',
+                  android + 'path': '/callback',
+              })
+          tree.write(path, encoding='utf-8', xml_declaration=True)
+          print('Registered pookalories://auth/callback')
+          PY
+
       - name: Set Android minimum SDK required by Health Connect
         working-directory: pookalories-app/android
         run: |
