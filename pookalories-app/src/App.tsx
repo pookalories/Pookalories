@@ -377,6 +377,8 @@ function App() {
       db.stepSummaries.get(date),
     ]);
     setEntries(dayEntries); setWaterEntries(dayWater); setWeights(allWeights); setChatMessages(messages); setWorkoutsForDay(dayWorkouts); setStepsForDay(daySteps ?? null);
+    // Publish the refreshed snapshot after the database transaction has settled so global quest rewards see the latest data.
+    window.dispatchEvent(new Event('pookalories:data-changed'));
   }
 
   useEffect(() => {
