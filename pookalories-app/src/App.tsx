@@ -203,7 +203,7 @@ function App() {
     if (!waterMenuOpen) return;
     const closeWaterMenuOnOutsidePointer = (event: PointerEvent) => {
       const target = event.target;
-      if (target instanceof Element && target.closest('.water-submenu-fan')) return;
+      if (target instanceof Element && target.closest('.water-submenu-fan, .bottle-add-button, .quick-orbit-water')) return;
       setWaterMenuOpen(false);
     };
     // pointerdown fires before the opening click; this avoids closing the menu
