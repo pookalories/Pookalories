@@ -91,7 +91,7 @@ function completeFallbackRotation(base: RecipeIdea[], vegan: boolean): RecipeIde
     makeFallbackRecipe('Abendessen', 'Zucchini-Linsen-Auflauf', 525, 27, 58, 18, ['1 Zucchini', '120 g Linsen', 'Tomatensauce', '30 g veganer Reibegenuss'], true),
     makeFallbackRecipe('Abendessen', 'Knuspriger Tofu mit Gemüse', 495, 32, 42, 18, ['150 g Tofu', 'Brokkoli', 'Karotte', 'Sojasauce', '50 g Reis'], true),
     makeFallbackRecipe('Abendessen', 'Mediterrane Gemüsepfanne', 470, 16, 62, 17, ['Aubergine', 'Zucchini', 'Paprika', '150 g weiße Bohnen', 'Tomaten'], true),
-    makeFallbackRecipe('Snack', 'Apfel mit Nussmus', 210, 5, 28, 10, ['1 Apfel', '15 g Erdnussmus'], true),
+    makeFallbackRecipe('Snack', 'Apfel mit Nussmus', 210, 5, 28, 10, ['1 Apfel', '15 g Erdnussmus'], true, 'Abendessen'),
     makeFallbackRecipe('Snack', 'Knusprige Kichererbsen', 190, 9, 25, 6, ['100 g Kichererbsen', 'Paprikapulver', '1 TL Öl'], true, 'Mittagessen'),
   ];
   const snackBreakfast = base.find(item => item.meal === 'Snack');
