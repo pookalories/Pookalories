@@ -3,7 +3,7 @@ import { Health } from '@capgo/capacitor-health';
 
 export type HealthConnectResult = { available: boolean; steps: number; source: string };
 
-export async function readHealthConnectSteps(date: string): Promise<HealthConnectResult> {
+export async function readHealthConnectSteps(date: string, confirmPermission?: () => Promise<boolean>): Promise<HealthConnectResult> {
   const platform = Capacitor.getPlatform();
   if (!Capacitor.isNativePlatform()) {
     return { available: false, steps: 0, source: 'Nur in der nativen App verfügbar' };
@@ -14,7 +14,11 @@ export async function readHealthConnectSteps(date: string): Promise<HealthConnec
     return { available: false, steps: 0, source: availability.reason || provider + ' ist nicht verfügbar' };
   }
   let authorization = await Health.checkAuthorization({ read: ['steps'] });
-  if (!authorization.readAuthorized.includes('steps')) authorization = await Health.requestAuthorization({ read: ['steps'] });
+  if (!authorization.readAuthorized.includes('steps')) {
+    const accepted = confirmPermission ? await confirmPermission() : true;
+    if (!accepted) throw new Error('Berechtigungsanfrage abgebrochen. Du kannst sie jederzeit unter Fortschritt erneut starten.');
+    authorization = await Health.requestAuthorization({ read: ['steps'], write: [] });
+  }
   if (!authorization.readAuthorized.includes('steps')) {
     throw new Error('Der Zugriff auf Schritte wurde nicht freigegeben. Bitte erlaube Pookalories den Schrittzugriff in ' + provider + '.');
   }
