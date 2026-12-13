@@ -224,26 +224,23 @@ export function BarcodeScannerButton({ onDetected, label = 'Barcode scannen', cl
   </>;
 }
 
-export default function MealCaptureTools({ currentText, onDictatedText, onPhotoSelected, onBarcodeDetected }: {
+export default function MealCaptureTools({ currentText, onDictatedText }: {
   currentText: string;
   onDictatedText: (text: string) => void;
-  onPhotoSelected: (file: File) => void;
-  onBarcodeDetected: (code: string) => void;
 }) {
   const [listening, setListening] = useState(false);
   const [speechError, setSpeechError] = useState('');
-  const [speechNote, setSpeechNote] = useState('');
-  const fileInput = useRef<HTMLInputElement | null>(null);
+  const [transcript, setTranscript] = useState('');
+  const [elapsed, setElapsed] = useState(0);
   const webRecognition = useRef<BrowserSpeechRecognition | null>(null);
   const nativeListeners = useRef<ListenerHandle[]>([]);
   const nativeMode = useRef(false);
-  const baseText = useRef('');
   const finalTranscript = useRef('');
+  const baseText = useRef('');
 
-  function updateDictation(interim = '') {
-    const value = [baseText.current, finalTranscript.current, interim]
-      .map(item => item.trim()).filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
-    if (value) onDictatedText(value);
+  function updateTranscript(interim = '') {
+    const value = [finalTranscript.current, interim].map(item => item.trim()).filter(Boolean).join(' ').replace(/\\s+/g, ' ').trim();
+    setTranscript(value);
   }
 
   async function stopDictation() {
@@ -260,7 +257,8 @@ export default function MealCaptureTools({ currentText, onDictatedText, onPhotoS
 
   async function startDictation() {
     setSpeechError('');
-    setSpeechNote('');
+    setTranscript('');
+    setElapsed(0);
     baseText.current = currentText.trim();
     finalTranscript.current = '';
     try {
@@ -270,10 +268,9 @@ export default function MealCaptureTools({ currentText, onDictatedText, onPhotoS
         let permission = await SpeechRecognition.checkPermissions();
         if (permission.speechRecognition !== 'granted') permission = await SpeechRecognition.requestPermissions();
         if (permission.speechRecognition !== 'granted') throw new Error('Die Mikrofon-/Spracherkennungsberechtigung wurde nicht erteilt.');
-
         nativeListeners.current.push(await SpeechRecognition.addListener('partialResults', event => {
           const spoken = event.matches?.[0]?.trim() ?? '';
-          if (spoken) updateDictation(spoken);
+          if (spoken) updateTranscript(spoken);
         }));
         nativeListeners.current.push(await SpeechRecognition.addListener('listeningState', event => {
           if (event.status === 'stopped') setListening(false);
@@ -281,16 +278,11 @@ export default function MealCaptureTools({ currentText, onDictatedText, onPhotoS
         nativeMode.current = true;
         await SpeechRecognition.start({ language: 'de-DE', maxResults: 1, partialResults: true, popup: false });
         setListening(true);
-        setSpeechNote('Sprich jetzt. Tippe auf „Stopp“, um das Diktat zu beenden.');
         return;
       }
-
-      const speechWindow = window as unknown as {
-        SpeechRecognition?: new () => BrowserSpeechRecognition;
-        webkitSpeechRecognition?: new () => BrowserSpeechRecognition;
-      };
+      const speechWindow = window as unknown as { SpeechRecognition?: new () => BrowserSpeechRecognition; webkitSpeechRecognition?: new () => BrowserSpeechRecognition };
       const Recognition = speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
-      if (!Recognition) throw new Error('Dieser Browser unterstützt kein Diktat. Nutze die Tastatur oder die Pookalories-App.');
+      if (!Recognition) throw new Error('Dieser Browser unterstützt keine Spracherkennung. Nutze bitte die Tastatur oder die Pookalories-App.');
       const recognition = new Recognition();
       recognition.lang = 'de-DE';
       recognition.continuous = true;
@@ -299,24 +291,17 @@ export default function MealCaptureTools({ currentText, onDictatedText, onPhotoS
         let interim = '';
         for (let index = event.resultIndex; index < event.results.length; index += 1) {
           const result = event.results[index];
-          const transcript = result[0]?.transcript?.trim() ?? '';
-          if (result.isFinal && transcript) {
-            finalTranscript.current = [finalTranscript.current, transcript].filter(Boolean).join(' ').trim();
-          } else if (transcript) {
-            interim = [interim, transcript].filter(Boolean).join(' ').trim();
-          }
+          const value = result[0]?.transcript?.trim() ?? '';
+          if (result.isFinal && value) finalTranscript.current = [finalTranscript.current, value].filter(Boolean).join(' ').trim();
+          else if (value) interim = [interim, value].filter(Boolean).join(' ').trim();
         }
-        updateDictation(interim);
+        updateTranscript(interim);
       };
-      recognition.onerror = event => {
-        setSpeechError('Spracherkennung: ' + (event.error || 'unbekannter Fehler'));
-        setListening(false);
-      };
+      recognition.onerror = event => { setSpeechError('Spracherkennung: ' + (event.error || 'unbekannter Fehler')); setListening(false); };
       recognition.onend = () => setListening(false);
       webRecognition.current = recognition;
       recognition.start();
       setListening(true);
-      setSpeechNote('Sprich jetzt. Tippe auf „Stopp“, um das Diktat zu beenden.');
     } catch (cause) {
       setSpeechError(cause instanceof Error ? cause.message : 'Das Diktat konnte nicht gestartet werden.');
       await stopDictation();
@@ -324,14 +309,10 @@ export default function MealCaptureTools({ currentText, onDictatedText, onPhotoS
   }
 
   useEffect(() => {
-    const handleQuickAction = (event: Event) => {
-      const action = (event as CustomEvent<string>).detail;
-      if (action === 'photo') fileInput.current?.click();
-      if (action === 'voice') void (listening ? stopDictation() : startDictation());
-    };
-    window.addEventListener('pookalories:quick-action', handleQuickAction);
-    return () => window.removeEventListener('pookalories:quick-action', handleQuickAction);
-  }, [listening, currentText]);
+    if (!listening) return;
+    const id = window.setInterval(() => setElapsed(value => value + 1), 1000);
+    return () => window.clearInterval(id);
+  }, [listening]);
 
   useEffect(() => () => {
     try { webRecognition.current?.stop(); } catch { /* ignore */ }
@@ -340,23 +321,34 @@ export default function MealCaptureTools({ currentText, onDictatedText, onPhotoS
     void Promise.all(listeners.map(listener => listener.remove().catch(() => undefined)));
   }, []);
 
-  function handlePhotoChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    if (file) onPhotoSelected(file);
-    event.target.value = '';
+  const time = `${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(elapsed % 60).padStart(2, '0')}`;
+  function acceptTranscript() {
+    const value = transcript.trim();
+    if (value) onDictatedText([baseText.current, value].filter(Boolean).join(' ').trim());
+    setTranscript('');
+    setSpeechError('');
   }
 
-  return <div className="meal-capture-tools meal-capture-tools-centered">
-    <label className="capture-tool-button photo-capture-button">
-      <Camera size={16}/> Foto analysieren
-      <input ref={fileInput} type="file" accept="image/*" capture="environment" onChange={handlePhotoChange}/>
-    </label>
-    <button type="button" className={'capture-tool-button ' + (listening ? 'is-listening' : '')} onClick={() => void (listening ? stopDictation() : startDictation())}>
-      {listening ? <MicOff size={16}/> : <Mic size={16}/>} {listening ? 'Diktat stoppen' : 'Diktieren'}
+  return <div className="dictation-control">
+    <button type="button" className={'dictation-trigger ' + (listening ? 'is-listening' : '')} onClick={() => void (listening ? stopDictation() : startDictation())}>
+      {listening ? <MicOff size={19}/> : <Mic size={19}/>} <span>{listening ? 'Aufnahme läuft' : 'Diktieren'}</span>
     </button>
-    <BarcodeScannerButton onDetected={onBarcodeDetected}/>
     {speechError && <small className="capture-tool-error" role="status">{speechError}</small>}
-    {speechNote && <small className="capture-tool-note" role="status">{speechNote}</small>}
-    <small className="capture-tool-note">Die Browser-Spracherkennung kann je nach Browser online verarbeitet werden. Pookalories speichert keine Audiodatei.</small>
+    {(listening || transcript || speechError) && <div className="dictation-modal-backdrop" role="presentation">
+      <section className="dictation-modal" role="dialog" aria-modal="true" aria-label="Spracheingabe">
+        <div className="dictation-modal-head"><div><span className="eyebrow">POOKIE · SPRACHEINGABE</span><h3>{listening ? 'Ich höre dir zu …' : 'Dein Transkript'}</h3></div><button type="button" className="icon-quiet" aria-label="Schließen" onClick={() => { void stopDictation(); setTranscript(''); setSpeechError(''); }}><X size={19}/></button></div>
+        <div className={'dictation-waveform ' + (listening ? 'active' : '')} aria-label="Visuelle Audio-Wellenform">
+          {Array.from({length:36},(_,index)=><i key={index} style={{'--wave-height':`${18 + ((index * 17 + 13) % 66)}%`,'--wave-delay':`${(index % 9) * 55}ms`} as React.CSSProperties}/>)}
+        </div>
+        <div className="dictation-timer"><span className={listening ? 'recording-dot' : ''}/>{listening ? 'Aufnahme' : 'Aufnahme pausiert'} · {time}</div>
+        <div className="dictation-transcript">{transcript || (listening ? 'Dein erkannter Text erscheint hier live …' : 'Noch kein Text erkannt.')}</div>
+        {speechError && <p className="capture-tool-error">{speechError}</p>}
+        <div className="dictation-modal-actions">
+          {listening ? <button type="button" className="secondary-button" onClick={() => void stopDictation()}><MicOff size={16}/> Aufnahme beenden</button> : <button type="button" className="secondary-button" onClick={() => void startDictation()}><Mic size={16}/> Erneut aufnehmen</button>}
+          <button type="button" className="primary-button" disabled={!transcript.trim()} onClick={acceptTranscript}><Check size={16}/> Übernehmen</button>
+        </div>
+        <small className="capture-tool-note">Die Wellenform ist eine visuelle Anzeige. Pookalories speichert keine Audiodatei; übernommen wird nur der erkannte Text.</small>
+      </section>
+    </div>}
   </div>;
 }
