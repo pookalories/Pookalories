@@ -45,6 +45,7 @@ const mealTypes: MealType[] = ['Frühstück', 'Mittagessen', 'Abendessen', 'Snac
 const initialTotals: DailyTotals = { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0 };
 
 type Page = 'dashboard' | 'diary' | 'recap' | 'more' | 'recipes' | 'foods' | 'progress' | 'training' | 'ai' | 'settings' | 'calculator' | 'mascot' | 'friends' | 'meal-detail' | 'photo-analysis';
+type RecipeTimeSlot = Exclude<MealType, 'Snack'>;
 type RecipeIdea = { meal: MealType; timeSlot?: 'Frühstück' | 'Mittagessen' | 'Abendessen'; title: string; description: string; prepMinutes: number; kcal: number; proteinG: number; carbsG: number; fatG: number; ingredients: string[]; steps: string[]; flexibleTip: string; isVegan?: boolean; featuredVegan?: boolean };
 type MealSuggestionLookup = { status: 'loading' | 'done' | 'error'; products: FoodProduct[]; message?: string };
 type ExternalExercise = { id: number; name: string; description: string; category: string; muscles: string[]; secondaryMuscles: string[]; equipment: string[]; imageUrl?: string; videoUrl?: string; license: string; licenseUrl?: string; author: string; source: 'wger' };
@@ -106,7 +107,7 @@ function completeFallbackRotation(base: RecipeIdea[], vegan: boolean): RecipeIde
 const fallbackRecipes = completeFallbackRotation(fallbackRecipesBase, false);
 const fallbackVeganRecipes = completeFallbackRotation(fallbackVeganRecipesBase, true);
 
-function getFallbackRecipesForSlot(source: RecipeIdea[], slot: 'Frühstück' | 'Mittagessen' | 'Abendessen'): RecipeIdea[] {
+function getFallbackRecipesForSlot(source: RecipeIdea[], slot: RecipeTimeSlot): RecipeIdea[] {
   const mains = source.filter(item => item.meal === slot).slice(0, 6);
   const snacks = source.filter(item => item.meal === 'Snack');
   const slotIndex = ['Frühstück', 'Mittagessen', 'Abendessen'].indexOf(slot);
@@ -132,7 +133,7 @@ function getDailyVeganFeature(meal: MealType, date: string): RecipeIdea {
   const day = Number(date.slice(-2)) || 1;
   return { ...options[(day - 1) % options.length], featuredVegan: true, isVegan: true };
 }
-function getRecipeRotation(now: Date) {
+function getRecipeRotation(now: Date): { meal: RecipeTimeSlot; nextMeal: RecipeTimeSlot; countdown: string } {
   const hour = now.getHours();
   const meal: MealType = hour >= 5 && hour < 11 ? 'Frühstück' : hour >= 11 && hour < 17 ? 'Mittagessen' : 'Abendessen';
   const nextMeal: MealType = meal === 'Frühstück' ? 'Mittagessen' : meal === 'Mittagessen' ? 'Abendessen' : 'Frühstück';
@@ -533,7 +534,7 @@ function App() {
     setEntryMode('authenticated');
   }
 
-  async function loadRecipeIdeas(force = false, requestedSlot: MealType = rotation.meal) {
+  async function loadRecipeIdeas(force = false, requestedSlot: RecipeTimeSlot = rotation.meal) {
     const requestId = ++recipeRequest.current;
     const cacheKey = 'pookalories-recipe-ideas-v3-' + today() + '-' + requestedSlot + '-' + (veganOnly ? 'vegan' : 'all');
     if (!force) {
