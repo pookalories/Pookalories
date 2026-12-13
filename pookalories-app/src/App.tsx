@@ -45,7 +45,7 @@ const mealTypes: MealType[] = ['Frühstück', 'Mittagessen', 'Abendessen', 'Snac
 const initialTotals: DailyTotals = { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0 };
 
 type Page = 'dashboard' | 'diary' | 'recap' | 'more' | 'recipes' | 'foods' | 'progress' | 'training' | 'ai' | 'settings' | 'calculator' | 'mascot' | 'friends' | 'meal-detail' | 'photo-analysis';
-type RecipeIdea = { meal: MealType; title: string; description: string; prepMinutes: number; kcal: number; proteinG: number; carbsG: number; fatG: number; ingredients: string[]; steps: string[]; flexibleTip: string; isVegan?: boolean; featuredVegan?: boolean };
+type RecipeIdea = { meal: MealType; timeSlot?: 'Frühstück' | 'Mittagessen' | 'Abendessen'; title: string; description: string; prepMinutes: number; kcal: number; proteinG: number; carbsG: number; fatG: number; ingredients: string[]; steps: string[]; flexibleTip: string; isVegan?: boolean; featuredVegan?: boolean };
 type MealSuggestionLookup = { status: 'loading' | 'done' | 'error'; products: FoodProduct[]; message?: string };
 type ExternalExercise = { id: number; name: string; description: string; category: string; muscles: string[]; secondaryMuscles: string[]; equipment: string[]; imageUrl?: string; videoUrl?: string; license: string; licenseUrl?: string; author: string; source: 'wger' };
 const fallbackRecipes: RecipeIdea[] = [
