@@ -17,7 +17,7 @@ import { clearLocalPookaloriesGeminiKey, markPookaloriesTutorialCompleted, resto
 import { clearLocalPookaloriesAccount, restorePookaloriesAccount, syncPookalories } from './lib/cloudSync';
 import { supabase } from './lib/supabase';
 import {
-  Activity, Apple, ArrowDownToLine, BookOpen, Bottle, Bot, Camera, ChefHat, CupSoda, GlassWater,
+  Activity, Apple, ArrowDownToLine, BookOpen, Bot, Camera, ChefHat, CupSoda, GlassWater,
   Check, CheckCircle2, ShieldCheck, ChevronLeft, ChevronRight, CalendarDays, CircleHelp, Clock3, Droplets, Dumbbell, Egg, Footprints, Heart, House,
   Ellipsis, Mic, Moon, Plus, RefreshCw, ScanBarcode, Search, Send, Settings, Sparkles, Star, Sun, Trash2,
   Utensils, Weight, X, type LucideIcon,
@@ -916,7 +916,7 @@ function App() {
     catch (e) { showToast(e instanceof Error ? e.message : 'Import fehlgeschlagen.'); }
   }
 
-  function launchQuickAction(action: 'meal' | 'photo' | 'voice' | 'barcode') {
+  function launchQuickAction(action: 'meal' | 'photo' | 'voice' | 'barcode' | 'water') {
     setQuickActionsOpen(false); setMeal(selectedMeal);
     if (action === 'meal') { setMealDescription(''); setMealComposerMode('choose'); setMealComposerOpen(true); setWaterMenuOpen(false); return; }
     if (action === 'water') { setWaterMenuOpen(true); setMealComposerOpen(false); return; }
