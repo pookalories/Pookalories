@@ -563,15 +563,16 @@ app.post('/api/ai/meal-estimate', aiLimiter, async (req, res) => {
 
 const recipeIdeasSchema = {
   type: 'object', additionalProperties: false,
-  properties: { recipes: { type: 'array', minItems: 7, maxItems: 7, items: {
+  properties: { recipes: { type: 'array', minItems: 21, maxItems: 21, items: {
     type: 'object', additionalProperties: false,
     properties: {
       meal: { type: 'string', enum: ['Frühstück', 'Mittagessen', 'Abendessen', 'Snack'] },
+      timeSlot: { type: 'string', enum: ['Frühstück', 'Mittagessen', 'Abendessen'] },
       title: { type: 'string' }, description: { type: 'string' }, prepMinutes: { type: 'integer' },
       kcal: { type: 'number' }, proteinG: { type: 'number' }, carbsG: { type: 'number' }, fatG: { type: 'number' },
       ingredients: { type: 'array', items: { type: 'string' } }, steps: { type: 'array', items: { type: 'string' } }, flexibleTip: { type: 'string' },
       isVegan: { type: 'boolean' },
-    }, required: ['meal', 'title', 'description', 'prepMinutes', 'kcal', 'proteinG', 'carbsG', 'fatG', 'ingredients', 'steps', 'flexibleTip', 'isVegan'],
+    }, required: ['meal', 'timeSlot', 'title', 'description', 'prepMinutes', 'kcal', 'proteinG', 'carbsG', 'fatG', 'ingredients', 'steps', 'flexibleTip', 'isVegan'],
   } } }, required: ['recipes'],
 };
 
@@ -588,10 +589,10 @@ app.post('/api/ai/recipe-ideas', aiLimiter, async (req, res) => {
       model: requestModel,
       messages: [
         { role: 'system', content: [
-          'Du bist Pookie, Rezeptassistent in Pookalories. Erstelle genau sieben unkomplizierte, unterschiedliche Rezepte: zwei Frühstücksideen, zwei Mittagessen, zwei Abendessen und einen Snack.',
+          'Du bist Pookie, Rezeptassistent in Pookalories. Erstelle genau 21 unkomplizierte, unterschiedliche Rezepte: sieben für Frühstück, sieben für Mittagessen und sieben für Abendessen.',
           'Antworte auf Deutsch und ausschließlich im JSON-Schema. Nutze Zutaten aus normalen Supermärkten, für eine Person, 3 bis 6 Zutaten und 2 bis 4 kurze Zubereitungsschritte pro Rezept.',
           'Gib grobe Nährwerte pro Portion an. Beachte Kalorien- und Proteinziel als Orientierung; keine Crash-Diäten oder medizinischen Versprechen.',
-          'Halte die Antwort kompakt. Liefere genau sieben eigenständige Vorschläge mit der Verteilung 2 Frühstück, 2 Mittagessen, 2 Abendessen und 1 Snack. Gib in flexibleTip einen einfachen Austausch an.',
+          'Liefere für JEDE Tageszeit genau sieben Rezepte: sechs vollwertige Hauptgerichte mit meal gleich dem jeweiligen timeSlot sowie genau einen Snack mit meal gleich Snack und timeSlot gleich Frühstück, Mittagessen oder Abendessen. Insgesamt also 18 Hauptgerichte und exakt drei Snacks. Der Snack muss zur jeweiligen Tageszeit passen. Gib in flexibleTip einen einfachen Austausch an.',
           veganOnly ? 'Alle Rezepte müssen strikt vegan sein: keine tierischen Zutaten, auch keine Milch, Eier, Honig, Butter, Käse oder tierischen Brühen.' : 'Kennzeichne jedes Rezept ehrlich mit isVegan true oder false. Wenn möglich, mische vegane und nicht-vegane Ideen.',
         ].join(' ') },
         { role: 'user', content: JSON.stringify({ calorieGoal, proteinGoalG, savedFavoriteFoods: preferences, servings: 1, veganOnly }) },
@@ -602,16 +603,16 @@ app.post('/api/ai/recipe-ideas', aiLimiter, async (req, res) => {
     const raw = getMessageText(completion);
     if (!raw) return res.status(502).json({ error: 'Pookie hat keine Rezeptideen zurückgegeben.' });
     const parsed = JSON.parse(raw);
-    const mealDistribution = ['Frühstück', 'Frühstück', 'Mittagessen', 'Mittagessen', 'Abendessen', 'Abendessen', 'Snack'];
+    const timeSlots = ['Frühstück', 'Mittagessen', 'Abendessen'];
     const normalized = (Array.isArray(parsed.recipes) ? parsed.recipes : []).map(item => ({
-      meal: String(item?.meal || '').trim(), title: String(item?.title || '').trim(),
+      meal: String(item?.meal || '').trim(), timeSlot: String(item?.timeSlot || '').trim(), title: String(item?.title || '').trim(),
       description: String(item?.description || '').trim(), prepMinutes: Math.round(Number(item?.prepMinutes)),
       kcal: Number(item?.kcal), proteinG: Number(item?.proteinG), carbsG: Number(item?.carbsG), fatG: Number(item?.fatG),
       ingredients: Array.isArray(item?.ingredients) ? item.ingredients.map(value => String(value || '').trim()).filter(Boolean) : [],
       steps: Array.isArray(item?.steps) ? item.steps.map(value => String(value || '').trim()).filter(Boolean) : [],
       flexibleTip: String(item?.flexibleTip || '').trim(), isVegan: item?.isVegan,
     })).filter(item =>
-      ['Frühstück', 'Mittagessen', 'Abendessen', 'Snack'].includes(item.meal) && item.title.length > 0 && item.title.length <= 100 &&
+      ['Frühstück', 'Mittagessen', 'Abendessen', 'Snack'].includes(item.meal) && timeSlots.includes(item.timeSlot) && (item.meal === 'Snack' || item.meal === item.timeSlot) && item.title.length > 0 && item.title.length <= 100 &&
       item.description.length > 0 && item.description.length <= 260 && item.flexibleTip.length > 0 && item.flexibleTip.length <= 260 &&
       Number.isFinite(item.prepMinutes) && item.prepMinutes >= 1 && item.prepMinutes <= 240 &&
       ['kcal', 'proteinG', 'carbsG', 'fatG'].every(key => Number.isFinite(item[key]) && item[key] >= 0 && item[key] <= 3000) &&
@@ -619,12 +620,18 @@ app.post('/api/ai/recipe-ideas', aiLimiter, async (req, res) => {
       item.steps.length >= 2 && item.steps.length <= 7 && item.steps.every(value => value.length > 0 && value.length <= 300) &&
       typeof item.isVegan === 'boolean' && (!veganOnly || item.isVegan)
     );
-    // Gemini can return seven valid recipes but assign uneven meal labels.
-    // Keep all seven AI recipes and normalize their display slots to the requested 2/2/2/1 split.
-    const recipes = normalized.slice(0, 7).map((item, index) => ({ ...item, meal: mealDistribution[index] }));
-    if (recipes.length !== 7) {
+    const recipes = timeSlots.flatMap(slot => {
+      const mains = normalized.filter(item => item.meal === slot && item.timeSlot === slot).slice(0, 6);
+      const snack = normalized.find(item => item.meal === 'Snack' && item.timeSlot === slot);
+      return [...mains, ...(snack ? [snack] : [])];
+    });
+    const complete = recipes.length === 21 && timeSlots.every(slot =>
+      recipes.filter(item => item.meal === slot).length === 6 &&
+      recipes.filter(item => item.meal === 'Snack' && item.timeSlot === slot).length === 1
+    );
+    if (!complete) {
       console.warn('Pookalories recipe response incomplete:', { returned: Array.isArray(parsed.recipes) ? parsed.recipes.length : 0, valid: normalized.length, veganOnly });
-      return res.status(502).json({ error: 'Die KI hat weniger als sieben vollständige Rezepte geliefert. Bitte erneut versuchen.' });
+      return res.status(502).json({ error: 'Pookie hat nicht alle 21 Rezepte mit sechs Hauptgerichten und einem passenden Snack pro Tageszeit geliefert. Bitte erneut versuchen.' });
     }
     return res.json({ recipes });
   } catch (error) {
