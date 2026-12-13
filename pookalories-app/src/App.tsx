@@ -201,13 +201,15 @@ function App() {
   const [waterMenuOpen, setWaterMenuOpen] = useState(false);
   useEffect(() => {
     if (!waterMenuOpen) return;
-    const closeWaterMenuOnOutsideClick = (event: MouseEvent) => {
+    const closeWaterMenuOnOutsidePointer = (event: PointerEvent) => {
       const target = event.target;
       if (target instanceof Element && target.closest('.water-submenu-fan')) return;
       setWaterMenuOpen(false);
     };
-    document.addEventListener('click', closeWaterMenuOnOutsideClick);
-    return () => document.removeEventListener('click', closeWaterMenuOnOutsideClick);
+    // pointerdown fires before the opening click; this avoids closing the menu
+    // immediately on the same click that opened it.
+    document.addEventListener('pointerdown', closeWaterMenuOnOutsidePointer);
+    return () => document.removeEventListener('pointerdown', closeWaterMenuOnOutsidePointer);
   }, [waterMenuOpen]);
   const [mealComposerOpen, setMealComposerOpen] = useState(false);
   const [mealComposerMode, setMealComposerMode] = useState<'choose' | 'describe'>('choose');
