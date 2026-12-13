@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { Award, BookOpen, Check, CheckCircle2, Coins, Gift, Heart, LockKeyhole, ShoppingBag, Shirt, Sparkles, Trophy, Users, type LucideIcon } from 'lucide-react';
 import { db } from '../db';
 import { getCommunityState, saveCommunityState } from '../lib/communityState';
-import { awardDailyQuestProgress } from '../lib/dailyQuests';
 import type { CommunityState } from '../types';
 import type { DiaryEntry, FoodProduct, WaterEntry, WorkoutSession } from '../types';
 import { supabase } from '../lib/supabase';
@@ -81,11 +80,14 @@ export default function CommunityHub({ onOpenDiary, onOpenRecipes, onOpenFriends
   useEffect(() => {
     void refreshToday();
     const reload = () => { void refreshToday(); };
+    const reloadCommunity = () => setState(getCommunityState());
     window.addEventListener('pookalories:data-changed', reload);
     window.addEventListener('pookalories:data-imported', reload);
+    window.addEventListener('pookalories:community-changed', reloadCommunity);
     return () => {
       window.removeEventListener('pookalories:data-changed', reload);
       window.removeEventListener('pookalories:data-imported', reload);
+      window.removeEventListener('pookalories:community-changed', reloadCommunity);
     };
   }, [date]);
 
@@ -116,11 +118,6 @@ export default function CommunityHub({ onOpenDiary, onOpenRecipes, onOpenFriends
   const equippedItems = state.equippedItems ?? (state.equippedItem ? { [state.equippedItem === 'rainbow-scarf' ? 'outfit' : 'head']: state.equippedItem } : {});
   const satisfaction = Math.min(100, 25 + bestScore * 7.5);
   const mood = bestScore >= 10 ? 'Überglücklich' : bestScore >= 7 ? 'Rundum zufrieden' : bestScore >= 4 ? 'Neugierig' : 'Entspannt';
-
-  useEffect(() => {
-    const result = awardDailyQuestProgress(date, rawScore);
-    setState(result.state);
-  }, [rawScore, date]);
 
   useEffect(() => {
     let active = true;
