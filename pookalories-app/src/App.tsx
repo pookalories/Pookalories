@@ -840,7 +840,7 @@ function App() {
     if (healthSyncing) return;
     setHealthSyncing(true);
     try {
-      const result = await readHealthConnectSteps(selectedDate);
+      const result = await readHealthConnectSteps(selectedDate, async () => window.confirm('Pookalories möchte deine Schrittzahl aus Health Connect lesen. Dafür benötigt die App ausschließlich Lesezugriff auf deine Schritte. Deine Gesundheitsdaten werden nicht ohne deine Freigabe gelesen. Möchtest du jetzt die Android-Berechtigung öffnen?'));
       if (!result.available) throw new Error(result.source);
       const summary: DailyStepSummary = { id: selectedDate, date: selectedDate, steps: result.steps, source: result.source, updatedAt: new Date().toISOString() };
       await db.stepSummaries.put(summary); setStepsForDay(summary); await refreshHistory();
