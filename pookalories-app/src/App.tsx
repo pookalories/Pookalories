@@ -1185,9 +1185,9 @@ function App() {
     </nav>
     {quickActionsOpen && <button className="quick-launcher-scrim" aria-label="Schnellmenü schließen" onClick={() => setQuickActionsOpen(false)}/>}
     {waterMenuOpen && <div className="water-submenu-fan" role="group" aria-label="Wasser hinzufügen">
-      <button type="button" className="water-submenu-action" onClick={() => void addWater(330, 'Dose')}><span className="water-submenu-icon"><CupSoda size={23}/></span><b>Dose</b></button>
-      <button type="button" className="water-submenu-action" onClick={() => void addWater(250, 'Glas')}><span className="water-submenu-icon"><GlassWater size={23}/></span><b>Glas</b></button>
-      <button type="button" className="water-submenu-action" onClick={() => void addWater(500, 'Flasche')}><span className="water-submenu-icon"><Droplets size={23}/></span><b>Flasche</b></button>
+      <button type="button" className="water-submenu-action" onClick={() => void addWater(250, 'Dose')}><span className="water-submenu-icon"><CupSoda size={23}/></span><b>Dose</b></button>
+      <button type="button" className="water-submenu-action" onClick={() => void addWater(500, 'Glas')}><span className="water-submenu-icon"><GlassWater size={23}/></span><b>Glas</b></button>
+      <button type="button" className="water-submenu-action" onClick={() => void addWater(1000, 'Flasche')}><span className="water-submenu-icon"><Droplets size={23}/></span><b>Flasche</b></button>
     </div>}
     {mealComposerOpen && mealComposerMode === 'choose' && <div className="meal-submenu-fan" role="group" aria-label="Mahlzeit erfassen">
       <button type="button" className="meal-submenu-action meal-submenu-describe" onClick={() => { setMealComposerMode('describe'); setMealComposerOpen(true); setQuickActionsOpen(false); setPage('diary'); }}>
