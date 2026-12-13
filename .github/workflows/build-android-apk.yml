@@ -1,0 +1,70 @@
+name: Build current Pookalories Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "pookalories-app/**"
+      - ".github/workflows/build-android-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pookalories-android-apk
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout current main source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install current app dependencies
+        working-directory: pookalories-app
+        run: npm install --no-audit --no-fund
+
+      - name: Run app tests
+        working-directory: pookalories-app
+        run: npm run test:meal-parser
+
+      - name: Build web app
+        working-directory: pookalories-app
+        run: npm run build
+
+      - name: Generate Android project and sync native plugins
+        working-directory: pookalories-app
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Assemble debug APK
+        working-directory: pookalories-app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Pookalories-Android-current-main
+          path: pookalories-app/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
