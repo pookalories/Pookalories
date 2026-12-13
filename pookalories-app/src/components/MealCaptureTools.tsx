@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { BarcodeFormat, BarcodeScanner } from '@capacitor-mlkit/barcode-scanning';
 import { SpeechRecognition } from '@capacitor-community/speech-recognition';
-import { Camera, Mic, MicOff, ScanBarcode, X } from 'lucide-react';
+import { Check, Mic, MicOff, X } from 'lucide-react';
 
 type ListenerHandle = { remove: () => Promise<void> };
 type BarcodeScannerButtonProps = {
