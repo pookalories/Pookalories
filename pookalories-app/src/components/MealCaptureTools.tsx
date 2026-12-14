@@ -235,6 +235,8 @@ export default function MealCaptureTools({ currentText, onDictatedText }: {
   const webRecognition = useRef<BrowserSpeechRecognition | null>(null);
   const nativeListeners = useRef<ListenerHandle[]>([]);
   const nativeMode = useRef(false);
+  const startingRef = useRef(false);
+  const stoppingRef = useRef(false);
   const finalTranscript = useRef('');
   const baseText = useRef('');
 
@@ -243,43 +245,78 @@ export default function MealCaptureTools({ currentText, onDictatedText }: {
     setTranscript(value);
   }
 
-  async function stopDictation() {
-    try {
-      if (nativeMode.current) await SpeechRecognition.stop();
-      webRecognition.current?.stop();
-    } catch { /* The recognizer may already have stopped. */ }
-    webRecognition.current = null;
-    nativeMode.current = false;
+  async function removeNativeListeners() {
     const listeners = nativeListeners.current.splice(0);
     await Promise.all(listeners.map(listener => listener.remove().catch(() => undefined)));
+  }
+
+  async function stopDictation() {
+    if (stoppingRef.current) return;
+    stoppingRef.current = true;
+    // Update the UI immediately. Native stop can resolve after Android has
+    // already dismissed its recognizer, so the button must never wait on it.
     setListening(false);
+    const wasNative = nativeMode.current;
+    nativeMode.current = false;
+    const browser = webRecognition.current;
+    webRecognition.current = null;
+
+    try {
+      if (wasNative) {
+        try {
+          const state = await SpeechRecognition.isListening();
+          if (state.listening) await SpeechRecognition.stop();
+        } catch {
+          // Still release the UI and listeners if Android has already stopped.
+        }
+      }
+      try { browser?.stop(); } catch { /* Browser recognizer may already be stopped. */ }
+    } finally {
+      await removeNativeListeners();
+      stoppingRef.current = false;
+    }
   }
 
   async function startDictation() {
+    if (startingRef.current || stoppingRef.current || listening) return;
+    startingRef.current = true;
     setSpeechError('');
     setTranscript('');
     setElapsed(0);
     baseText.current = currentText.trim();
     finalTranscript.current = '';
+
     try {
       if (Capacitor.isNativePlatform()) {
         const availability = await SpeechRecognition.available();
-        if (!availability.available) throw new Error('Auf diesem Gerät ist keine Spracherkennung verfügbar.');
+        if (!availability.available) throw new Error('Auf diesem Gerät ist keine Spracherkennung verfügbar. Bitte prüfe, ob Google-Spracherkennung installiert und aktiviert ist.');
         let permission = await SpeechRecognition.checkPermissions();
         if (permission.speechRecognition !== 'granted') permission = await SpeechRecognition.requestPermissions();
         if (permission.speechRecognition !== 'granted') throw new Error('Die Mikrofon-/Spracherkennungsberechtigung wurde nicht erteilt.');
+
+        await removeNativeListeners();
         nativeListeners.current.push(await SpeechRecognition.addListener('partialResults', event => {
           const spoken = event.matches?.[0]?.trim() ?? '';
           if (spoken) updateTranscript(spoken);
         }));
         nativeListeners.current.push(await SpeechRecognition.addListener('listeningState', event => {
-          if (event.status === 'stopped') setListening(false);
+          if (event.status === 'stopped') {
+            nativeMode.current = false;
+            setListening(false);
+          } else if (event.status === 'started') {
+            nativeMode.current = true;
+            setListening(true);
+          }
         }));
+
         nativeMode.current = true;
-        await SpeechRecognition.start({ language: 'de-DE', maxResults: 1, partialResults: true, popup: false });
         setListening(true);
+        // With partialResults enabled, start() intentionally resolves as soon
+        // as listening begins; results arrive through the listener above.
+        await SpeechRecognition.start({ language: 'de-DE', maxResults: 1, partialResults: true, popup: false });
         return;
       }
+
       const speechWindow = window as unknown as { SpeechRecognition?: new () => BrowserSpeechRecognition; webkitSpeechRecognition?: new () => BrowserSpeechRecognition };
       const Recognition = speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
       if (!Recognition) throw new Error('Dieser Browser unterstützt keine Spracherkennung. Nutze bitte die Tastatur oder die Pookalories-App.');
@@ -297,14 +334,22 @@ export default function MealCaptureTools({ currentText, onDictatedText }: {
         }
         updateTranscript(interim);
       };
-      recognition.onerror = event => { setSpeechError('Spracherkennung: ' + (event.error || 'unbekannter Fehler')); setListening(false); };
+      recognition.onerror = event => {
+        setSpeechError('Spracherkennung: ' + (event.error || 'unbekannter Fehler'));
+        setListening(false);
+      };
       recognition.onend = () => setListening(false);
       webRecognition.current = recognition;
       recognition.start();
       setListening(true);
     } catch (cause) {
+      nativeMode.current = false;
+      setListening(false);
       setSpeechError(cause instanceof Error ? cause.message : 'Das Diktat konnte nicht gestartet werden.');
-      await stopDictation();
+      try { await SpeechRecognition.stop(); } catch { /* recognizer may not have started */ }
+      await removeNativeListeners();
+    } finally {
+      startingRef.current = false;
     }
   }
 
@@ -331,7 +376,7 @@ export default function MealCaptureTools({ currentText, onDictatedText }: {
 
   return <div className="dictation-control">
     <button type="button" className={'dictation-trigger ' + (listening ? 'is-listening' : '')} onClick={() => void (listening ? stopDictation() : startDictation())}>
-      {listening ? <MicOff size={19}/> : <Mic size={19}/>} <span>{listening ? 'Aufnahme läuft' : 'Diktieren'}</span>
+      {listening ? <MicOff size={19}/> : <Mic size={19}/>} <span>{listening ? 'Aufnahme läuft · Stoppen' : 'Diktieren'}</span>
     </button>
     {speechError && <small className="capture-tool-error" role="status">{speechError}</small>}
     {(listening || transcript || speechError) && <div className="dictation-modal-backdrop" role="presentation">
