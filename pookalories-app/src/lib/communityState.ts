@@ -38,7 +38,7 @@ export function getCommunityState(): CommunityState {
         }
         const legacyAuras = (result.effect ?? []).filter(id => id === 'sparkle-aura' || id === 'starlight-aura');
         if (legacyAuras.length) {
-          result.effect = (result.effect ?? []).filter(id => !legacyAuras.includes(id));
+          result.effect = (result.effect ?? []).filter(id => id !== 'sparkle-aura' && id !== 'starlight-aura');
           result.aura = [...new Set([...(result.aura ?? []), ...legacyAuras])];
         }
         return result;
