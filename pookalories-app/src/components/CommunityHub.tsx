@@ -59,7 +59,22 @@ export default function CommunityHub({ onOpenDiary, onOpenRecipes, onOpenFriends
   const [activeTab, setActiveTab] = useState<'home' | 'tasks' | 'wardrobe' | 'shop' | 'history'>('home');
   const [shopMessage, setShopMessage] = useState('');
   const [wardrobeFilter, setWardrobeFilter] = useState<CosmeticSlot | 'all'>('all');
+  const [isAdmin, setIsAdmin] = useState(false);
   const date = localDateKey();
+
+  useEffect(() => {
+    let active = true;
+    const checkAdmin = async () => {
+      const { data, error } = await supabase.auth.getUser();
+      if (!active) return;
+      const user = data.user;
+      const verifiedEmail = user?.email_confirmed_at || user?.confirmed_at;
+      setIsAdmin(!error && !!verifiedEmail && user?.email?.trim().toLowerCase() === 'dlrp.yasta@gmail.com');
+    };
+    void checkAdmin();
+    const { data: authListener } = supabase.auth.onAuthStateChange(() => { void checkAdmin(); });
+    return () => { active = false; authListener.subscription.unsubscribe(); };
+  }, []);
 
   async function refreshToday() {
     const [dayEntries, dayWater, savedFoods, dayWorkouts, daySteps] = await Promise.all([
@@ -141,7 +156,7 @@ export default function CommunityHub({ onOpenDiary, onOpenRecipes, onOpenFriends
     const equipped: Partial<Record<CosmeticSlot, string>> = { ...(current.equippedItems ?? {}) };
     if (!equipped.head && current.equippedItem && current.equippedItem !== 'rainbow-scarf') equipped.head = current.equippedItem;
     if (!equipped.outfit && current.equippedItem === 'rainbow-scarf') equipped.outfit = current.equippedItem;
-    const owned = current.ownedItems.includes(item.id);
+    const owned = isAdmin || current.ownedItems.includes(item.id);
 
     if (owned) {
       const wasEquipped = equipped[item.slot] === item.id;
@@ -154,19 +169,19 @@ export default function CommunityHub({ onOpenDiary, onOpenRecipes, onOpenFriends
     }
 
     const currentLevel = Math.floor(current.xp / 25) + 1;
-    if (item.rewardLevel && currentLevel < item.rewardLevel) {
+    if (!isAdmin && item.rewardLevel && currentLevel < item.rewardLevel) {
       setShopMessage('Diese Belohnung wird ab Level ' + item.rewardLevel + ' freigeschaltet.');
       return;
     }
-    const price = item.rewardLevel ? 0 : item.price;
-    if (current.coins < price) {
+    const price = isAdmin || item.rewardLevel ? 0 : item.price;
+    if (!isAdmin && current.coins < price) {
       setShopMessage('Dir fehlen noch ' + (price - current.coins) + ' Pookie-Münzen.');
       return;
     }
     const next = {
       ...current,
-      coins: current.coins - price,
-      ownedItems: [...current.ownedItems, item.id],
+      coins: isAdmin ? current.coins : current.coins - price,
+      ownedItems: current.ownedItems.includes(item.id) ? current.ownedItems : [...current.ownedItems, item.id],
       equippedItems: { ...equipped, [item.slot]: item.id },
       equippedItem: item.slot === 'head' ? item.id : (equipped.head ?? ''),
     };
@@ -232,7 +247,7 @@ export default function CommunityHub({ onOpenDiary, onOpenRecipes, onOpenFriends
 
     {activeTab === 'wardrobe' && <section className="card community-card pookie-wardrobe-card">
       <div className="community-card-heading"><div><p className="eyebrow">POOKIES KLEIDERSCHRANK</p><h3>Dein Pookie, dein Style</h3></div><span className="shop-balance"><Coins size={15}/>{state.coins}</span></div>
-      <p className="community-soft-note">Ziehe Pookie mit der Maus oder deinem Finger, um ihn komplett zu drehen. Du kannst mehrere Cosmetics gleichzeitig kombinieren.</p>
+      <p className="community-soft-note">Ziehe Pookie mit der Maus oder deinem Finger, um ihn komplett zu drehen. Du kannst mehrere Cosmetics gleichzeitig kombinieren.{isAdmin ? ' Admin-Zugang: Alle Cosmetics sind freigeschaltet.' : ''}</p>
       <div className="pookie-wardrobe-layout">
         <div className="pookie-wardrobe-stage"><Pookie3DView equippedItems={equippedItems}/><span className="pookie-wardrobe-hint">360° · Ziehen zum Drehen</span></div>
         <div className="pookie-wardrobe-inventory">
@@ -241,13 +256,13 @@ export default function CommunityHub({ onOpenDiary, onOpenRecipes, onOpenFriends
             {(Object.keys(slotLabels) as CosmeticSlot[]).map(slot => <button key={slot} className={wardrobeFilter === slot ? 'active' : ''} onClick={() => setWardrobeFilter(slot)}>{slotLabels[slot]}</button>)}
           </div>
           <div className="pookie-wardrobe-grid">
-            {shopItems.filter(item => state.ownedItems.includes(item.id) && (wardrobeFilter === 'all' || item.slot === wardrobeFilter)).map(item => {
+            {shopItems.filter(item => (isAdmin || state.ownedItems.includes(item.id)) && (wardrobeFilter === 'all' || item.slot === wardrobeFilter)).map(item => {
               const equipped = equippedItems[item.slot] === item.id;
               return <button type="button" key={item.id} className={'pookie-wardrobe-item' + (equipped ? ' is-equipped' : '')} onClick={() => buy(item)} aria-pressed={equipped}>
                 <span>{item.emoji}</span><b>{item.name}</b><small>{equipped ? 'Getragen · Ablegen' : 'An Pookie anziehen'}</small>
               </button>;
             })}
-            {!shopItems.some(item => state.ownedItems.includes(item.id) && (wardrobeFilter === 'all' || item.slot === wardrobeFilter)) && <div className="pookie-wardrobe-empty"><Sparkles size={22}/><b>Noch nichts im Schrank</b><span>Im Shop warten neue Looks und Level-Rewards auf dich.</span><button className="primary-button" onClick={() => setActiveTab('shop')}>Zum Shop</button></div>}
+            {!shopItems.some(item => (isAdmin || state.ownedItems.includes(item.id)) && (wardrobeFilter === 'all' || item.slot === wardrobeFilter)) && <div className="pookie-wardrobe-empty"><Sparkles size={22}/><b>Noch nichts im Schrank</b><span>Im Shop warten neue Looks und Level-Rewards auf dich.</span><button className="primary-button" onClick={() => setActiveTab('shop')}>Zum Shop</button></div>}
           </div>
         </div>
       </div>
@@ -255,14 +270,14 @@ export default function CommunityHub({ onOpenDiary, onOpenRecipes, onOpenFriends
     </section>}
 
     {activeTab === 'shop' && <section className="card community-card"><div className="community-card-heading"><div><p className="eyebrow">POOKIE'S COSMETIC STORE</p><h3>Neue Looks entdecken</h3></div><span className="shop-balance"><Coins size={15}/>{state.coins}</span></div>
-      <p className="community-soft-note">Verdiene Münzen mit deinen Tagesaufgaben. Level-Rewards sind kostenlos, sobald du das jeweilige Level erreichst.</p>
+      <p className="community-soft-note">{isAdmin ? 'Admin-Zugang aktiv: Alle aktuellen und zukünftigen Shop-Items sind kostenlos freigeschaltet.' : 'Verdiene Münzen mit deinen Tagesaufgaben. Level-Rewards sind kostenlos, sobald du das jeweilige Level erreichst.'}</p>
       <div className="pookie-shop-feature"><Pookie3DView equippedItems={equippedItems} compact/><div><b>Dein aktueller Look</b><span>Jedes Teil bleibt dauerhaft in deinem Kleiderschrank. Kombiniere Kopf, Gesicht, Outfit und Effekte.</span><button className="secondary-button" onClick={() => setActiveTab('wardrobe')}>Wardrobe öffnen</button></div></div>
       <div className="pookie-shop-grid">{shopItems.map(item => {
-        const owned = state.ownedItems.includes(item.id);
+        const owned = isAdmin || state.ownedItems.includes(item.id);
         const equipped = equippedItems[item.slot] === item.id;
-        const rewardLocked = !!item.rewardLevel && level < item.rewardLevel;
+        const rewardLocked = !isAdmin && !!item.rewardLevel && level < item.rewardLevel;
         const canClaimReward = !!item.rewardLevel && !rewardLocked;
-        const canAfford = state.coins >= item.price;
+        const canAfford = isAdmin || state.coins >= item.price;
         return <article className={'community-shop-item pookie-shop-item' + (equipped ? ' is-equipped' : '') + (rewardLocked ? ' is-locked' : '')} key={item.id}>
           <div className="community-shop-preview">{item.emoji}</div><span className="pookie-shop-slot">{slotLabels[item.slot]}{item.rewardLevel ? ' · Level ' + item.rewardLevel : ''}</span><b>{item.name}</b><p>{item.description}</p>
           <button className={owned ? 'secondary-button' : 'primary-button'} disabled={!owned && (rewardLocked || (!canClaimReward && !canAfford))} onClick={() => buy(item)}>
