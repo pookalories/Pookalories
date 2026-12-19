@@ -156,20 +156,30 @@ function attachWearables(root: THREE.Group, equipped: EquippedItems) {
     sphere(root, effectIds.includes('galaxy-wings') ? '#D8C3FF' : '#FFD77F', [side * 1.12, 0.22, -0.23], [0.2, 0.16, 0.1], 16);
   }
 }
-function addAura(root: THREE.Group, ids: string[]) {
+function addAuras(root: THREE.Group, ids: string[]) {
   const palette: Record<string, string> = { 'sparkle-aura': '#C7B5FF', 'starlight-aura': '#F4CF78', 'aurora-aura': '#6FE7D2', 'flame-aura': '#FF805B', 'bubble-aura': '#72B9FF', 'electric-aura': '#B58BFF', 'void-aura': '#5D4A91' };
-  const color = ids.map(id => palette[id]).find(Boolean);
-  if (!color) return null;
-  const group = new THREE.Group(); root.add(group);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.16, 0.035, 10, 64), material(color, 0.28, 0.25, color));
-  ring.rotation.x = Math.PI / 2.55; group.add(ring);
-  const particles: THREE.Mesh[] = [];
-  for (let i = 0; i < 18; i++) {
-    const particle = new THREE.Mesh(new THREE.OctahedronGeometry(i % 3 === 0 ? 0.075 : 0.045), material(color, 0.25, 0.3, color));
-    const a = i * Math.PI * 2 / 18; particle.position.set(Math.cos(a) * (1.05 + (i % 3) * 0.08), Math.sin(a * 2) * 0.82, Math.sin(a) * 0.55);
-    group.add(particle); particles.push(particle);
-  }
-  return { group, particles };
+  return ids.filter(id => palette[id]).map((id, auraIndex) => {
+    const color = palette[id];
+    const group = new THREE.Group(); group.rotation.y = auraIndex * 0.8; root.add(group);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.13 + auraIndex * 0.1, 0.035, 10, 64), material(color, 0.28, 0.25, color));
+    ring.rotation.x = Math.PI / 2.55; group.add(ring);
+    const particles: THREE.Mesh[] = [];
+    for (let i = 0; i < 18; i++) {
+      const geometry = id === 'bubble-aura'
+        ? new THREE.SphereGeometry(i % 3 === 0 ? 0.075 : 0.045, 10, 8)
+        : id === 'flame-aura'
+          ? new THREE.ConeGeometry(0.055, 0.18, 7)
+          : id === 'electric-aura'
+            ? new THREE.TetrahedronGeometry(0.075)
+            : new THREE.OctahedronGeometry(i % 3 === 0 ? 0.075 : 0.045);
+      const particle = new THREE.Mesh(geometry, material(color, 0.25, 0.3, color));
+      const angle = i * Math.PI * 2 / 18;
+      particle.position.set(Math.cos(angle) * (1.05 + (i % 3) * 0.08), Math.sin(angle * 2) * 0.82, Math.sin(angle) * 0.55);
+      if (id === 'flame-aura') particle.rotation.x = Math.PI;
+      group.add(particle); particles.push(particle);
+    }
+    return { group, particles };
+  });
 }
 
 export default function Pookie3DView({ equippedItems, characterModel = 'pookie', bodyColor = '#A78BFA', compact = false, onTap }: Props) {
@@ -211,9 +221,9 @@ export default function Pookie3DView({ equippedItems, characterModel = 'pookie',
       chimpanzini: createChimpanzini,
     };
     const root = (builders[data.characterModel] ?? builders.pookie)();
-    if (data.characterModel === 'pookie') attachWearables(root, data.equippedItems);
+    attachWearables(root, data.equippedItems);
     rootRef.current = root; scene.add(root);
-    const aura = addAura(root, data.equippedItems.aura ?? []);
+    const auras = addAuras(root, data.equippedItems.aura ?? []);
     const resize = () => { if (!host.isConnected) return; const w = Math.max(1, host.clientWidth); const h = Math.max(1, host.clientHeight); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
     resize();
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null; observer?.observe(host);
@@ -224,7 +234,7 @@ export default function Pookie3DView({ equippedItems, characterModel = 'pookie',
       root.position.y = Math.sin(time * 0.0017) * 0.045;
       root.rotation.z = Math.sin(time * 0.0009) * 0.018;
       root.scale.setScalar(1 + Math.sin(time * 0.002) * 0.008);
-      if (aura) { aura.group.rotation.y += 0.006; aura.group.rotation.z = Math.sin(time * 0.0012) * 0.08; aura.particles.forEach((p, i) => { p.position.y += Math.sin(time * 0.002 + i) * 0.0008; }); }
+      auras.forEach((aura, auraIndex) => { aura.group.rotation.y += 0.004 + auraIndex * 0.0015; aura.group.rotation.z = Math.sin(time * 0.0012 + auraIndex) * 0.08; aura.particles.forEach((p, i) => { p.position.y = Math.sin(time * 0.0018 + i + auraIndex) * 0.82; }); });
       renderer.render(scene, camera); frame = window.requestAnimationFrame(animate);
     };
     frame = window.requestAnimationFrame(animate);
