@@ -122,7 +122,9 @@ export interface CommunityState {
   xp: number;
   ownedItems: string[];
   equippedItem: string;
-  equippedItems?: Partial<Record<'head' | 'face' | 'outfit' | 'effect', string>>;
+  equippedItems?: Partial<Record<'head' | 'face' | 'outfit' | 'effect' | 'aura', string[]>>;
+  characterModel?: string;
+  bodyColor?: string;
   dailyScores: Record<string, number>;
   actions: Record<string, string[]>;
 }
