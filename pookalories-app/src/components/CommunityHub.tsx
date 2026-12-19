@@ -8,8 +8,9 @@ import { supabase } from '../lib/supabase';
 import Pookie3DView from './Pookie3DView';
 
 type CommunityTask = { id: string; title: string; description: string; done: boolean; category: string };
-type CosmeticSlot = 'head' | 'face' | 'outfit' | 'effect';
-type ShopItem = { id: string; name: string; description: string; emoji: string; price: number; slot: CosmeticSlot; rewardLevel?: number };
+type WearableSlot = 'head' | 'face' | 'outfit' | 'effect' | 'aura';
+type ShopSlot = WearableSlot | 'model';
+type ShopItem = { id: string; name: string; description: string; emoji: string; price: number; slot: ShopSlot; modelId?: string; rewardLevel?: number };
 
 const shopItems: ShopItem[] = [
   { id: 'star-crown', name: 'Sternenkrone', description: 'Ein bisschen Glanz für Pookie.', emoji: '👑', price: 25, slot: 'head' },
@@ -21,14 +22,38 @@ const shopItems: ShopItem[] = [
   { id: 'cloud-sweater', name: 'Wolken-Pullover', description: 'Weich, hell und extra flauschig.', emoji: '☁️', price: 135, slot: 'outfit' },
   { id: 'moon-glasses', name: 'Mondbrille', description: 'Ein kleiner Glow für den Blick.', emoji: '🕶️', price: 90, slot: 'face' },
   { id: 'pixel-headphones', name: 'Pixel-Kopfhörer', description: 'Pookies Soundtrack für den Tag.', emoji: '🎧', price: 125, slot: 'face' },
-  { id: 'sparkle-aura', name: 'Glitzer-Aura', description: 'Ein sanfter Sternen-Schein.', emoji: '✨', price: 180, slot: 'effect' },
+  { id: 'sparkle-aura', name: 'Glitzer-Aura', description: 'Ein sanfter Sternen-Schein.', emoji: '✨', price: 180, slot: 'aura' },
+  { id: 'starlight-aura', name: 'Sternenstaub-Aura', description: 'Goldene Partikel und ein warmer Lichtkreis.', emoji: '💫', price: 240, slot: 'aura' },
+  { id: 'aurora-aura', name: 'Aurora-Welle', description: 'Schimmernde Polarlichter um deinen Charakter.', emoji: '🌌', price: 280, slot: 'aura' },
+  { id: 'flame-aura', name: 'Flammen-Aura', description: 'Ein lebendiger, feuriger Schein.', emoji: '🔥', price: 300, slot: 'aura' },
+  { id: 'bubble-aura', name: 'Bubble-Aura', description: 'Schwebende, irisierende Blasen.', emoji: '🫧', price: 260, slot: 'aura' },
+  { id: 'electric-aura', name: 'Neon-Blitz-Aura', description: 'Violette Energieblitze und Lichtfunken.', emoji: '⚡', price: 340, slot: 'aura' },
+  { id: 'void-aura', name: 'Void-Aura', description: 'Ein geheimnisvoller dunkler Sternennebel.', emoji: '🪐', price: 420, slot: 'aura' },
   { id: 'rainbow-wings', name: 'Regenbogenflügel', description: 'Ein farbenfroher Auftritt.', emoji: '🪽', price: 220, slot: 'effect' },
   { id: 'cosmic-crown', name: 'Kosmische Krone', description: 'Level-Belohnung: Pookies Sternenmoment.', emoji: '🌟', price: 0, slot: 'head', rewardLevel: 5 },
-  { id: 'starlight-aura', name: 'Sternenstaub-Aura', description: 'Level-Belohnung: ein leuchtender Wirbel.', emoji: '💫', price: 0, slot: 'effect', rewardLevel: 10 },
   { id: 'galaxy-wings', name: 'Galaxie-Flügel', description: 'Level-Belohnung: Pookies großer Auftritt.', emoji: '🌌', price: 0, slot: 'effect', rewardLevel: 15 },
+  { id: 'model-sahur', name: 'Tung Tung Tung Sahur', description: 'Ein eigener Holz-Wächter mit Trommel-Vibe.', emoji: '🪵', price: 650, slot: 'model', modelId: 'sahur' },
+  { id: 'model-cappuccina', name: 'Ballerina Cappuccina', description: 'Eine elegante Kaffee-Ballerina.', emoji: '☕', price: 650, slot: 'model', modelId: 'cappuccina' },
+  { id: 'model-tralalero', name: 'Tralalero Tralala', description: 'Ein frecher Hai mit Sneaker-Style.', emoji: '🦈', price: 700, slot: 'model', modelId: 'tralalero' },
+  { id: 'model-patapim', name: 'Brr Brr Patapim', description: 'Ein kleiner Waldgeist mit Baumkrone.', emoji: '🌳', price: 700, slot: 'model', modelId: 'patapim' },
+  { id: 'model-chimpanzini', name: 'Chimpanzini Bananini', description: 'Ein Bananen-Affe mit maximaler Energie.', emoji: '🍌', price: 750, slot: 'model', modelId: 'chimpanzini' },
 ];
-const slotLabels: Record<CosmeticSlot, string> = { head: 'Kopf', face: 'Gesicht', outfit: 'Outfit', effect: 'Effekte' };
-
+const slotLabels: Record<ShopSlot, string> = { head: 'Kopf', face: 'Gesicht', outfit: 'Outfit', effect: 'Effekte', aura: 'Auren', model: 'Modelle' };
+const pookieColors = ['#A78BFA', '#F6A8D7', '#72D5C2', '#79B9F2', '#F3B85B', '#A9C86A', '#F28B82', '#F1E7D5', '#45415D', '#FFFFFF'];
+function normalizeEquipped(state: CommunityState): Partial<Record<WearableSlot, string[]>> {
+  const result: Partial<Record<WearableSlot, string[]>> = {};
+  const raw = state.equippedItems as unknown as Record<string, unknown> | undefined;
+  for (const slot of ['head', 'face', 'outfit', 'effect', 'aura'] as WearableSlot[]) {
+    const value = raw?.[slot];
+    if (Array.isArray(value)) result[slot] = value.filter((item): item is string => typeof item === 'string');
+    else if (typeof value === 'string' && value) result[slot] = [value];
+  }
+  if (!Object.values(result).some(items => (items?.length ?? 0) > 0) && state.equippedItem) {
+    const slot = state.equippedItem === 'rainbow-scarf' ? 'outfit' : 'head';
+    result[slot] = [state.equippedItem];
+  }
+  return result;
+}
 function localDateKey() {
   const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
   const get = (type: string) => parts.find(part => part.type === type)?.value ?? '';
@@ -58,7 +83,7 @@ export default function CommunityHub({ onOpenDiary, onOpenRecipes, onOpenFriends
   const [steps, setSteps] = useState(0);
   const [activeTab, setActiveTab] = useState<'home' | 'tasks' | 'wardrobe' | 'shop' | 'history'>('home');
   const [shopMessage, setShopMessage] = useState('');
-  const [wardrobeFilter, setWardrobeFilter] = useState<CosmeticSlot | 'all'>('all');
+  const [wardrobeFilter, setWardrobeFilter] = useState<ShopSlot | 'all' | 'color'>('all');
   const [isAdmin, setIsAdmin] = useState(false);
   const date = localDateKey();
 
@@ -130,7 +155,9 @@ export default function CommunityHub({ onOpenDiary, onOpenRecipes, onOpenFriends
   const rawScore = tasks.filter(task => task.done).length;
   const bestScore = Math.max(rawScore, state.dailyScores[date] ?? 0);
   const level = Math.floor(state.xp / 25) + 1;
-  const equippedItems = state.equippedItems ?? (state.equippedItem ? { [state.equippedItem === 'rainbow-scarf' ? 'outfit' : 'head']: state.equippedItem } : {});
+  const equippedItems = normalizeEquipped(state);
+  const characterModel = state.characterModel ?? 'pookie';
+  const bodyColor = state.bodyColor ?? '#A78BFA';
   const satisfaction = Math.min(100, 25 + bestScore * 7.5);
   const mood = bestScore >= 10 ? 'Überglücklich' : bestScore >= 7 ? 'Rundum zufrieden' : bestScore >= 4 ? 'Neugierig' : 'Entspannt';
 
@@ -153,40 +180,40 @@ export default function CommunityHub({ onOpenDiary, onOpenRecipes, onOpenFriends
 
   function buy(item: ShopItem) {
     const current = getCommunityState();
-    const equipped: Partial<Record<CosmeticSlot, string>> = { ...(current.equippedItems ?? {}) };
-    if (!equipped.head && current.equippedItem && current.equippedItem !== 'rainbow-scarf') equipped.head = current.equippedItem;
-    if (!equipped.outfit && current.equippedItem === 'rainbow-scarf') equipped.outfit = current.equippedItem;
+    const equipped = normalizeEquipped(current);
     const owned = isAdmin || current.ownedItems.includes(item.id);
-
+    const isEquipped = item.slot === 'model'
+      ? (current.characterModel ?? 'pookie') === item.modelId
+      : (equipped[item.slot] ?? []).includes(item.id);
     if (owned) {
-      const wasEquipped = equipped[item.slot] === item.id;
-      if (wasEquipped) delete equipped[item.slot];
-      else equipped[item.slot] = item.id;
-      const next = { ...current, equippedItems: equipped, equippedItem: equipped.head ?? '' };
+      if (item.slot === 'model') {
+        const next = { ...current, characterModel: isEquipped ? 'pookie' : (item.modelId ?? 'pookie') };
+        saveCommunityState(next); setState(next);
+        setShopMessage(isEquipped ? 'Pookie ist wieder dein Modell.' : item.name + ' ist jetzt dein Charakter!');
+        return;
+      }
+      const list = [...(equipped[item.slot] ?? [])];
+      const nextList = isEquipped ? list.filter(id => id !== item.id) : [...list, item.id];
+      const nextEquipped = { ...equipped, [item.slot]: nextList };
+      const next = { ...current, equippedItems: nextEquipped, equippedItem: nextEquipped.head?.[0] ?? '' };
       saveCommunityState(next); setState(next);
-      setShopMessage(wasEquipped ? item.name + ' abgelegt.' : item.name + ' angezogen.');
+      setShopMessage(isEquipped ? item.name + ' abgelegt.' : item.name + ' angezogen.');
       return;
     }
-
     const currentLevel = Math.floor(current.xp / 25) + 1;
     if (!isAdmin && item.rewardLevel && currentLevel < item.rewardLevel) {
-      setShopMessage('Diese Belohnung wird ab Level ' + item.rewardLevel + ' freigeschaltet.');
-      return;
+      setShopMessage('Diese Belohnung wird ab Level ' + item.rewardLevel + ' freigeschaltet.'); return;
     }
     const price = isAdmin || item.rewardLevel ? 0 : item.price;
     if (!isAdmin && current.coins < price) {
-      setShopMessage('Dir fehlen noch ' + (price - current.coins) + ' Pookie-Münzen.');
-      return;
+      setShopMessage('Dir fehlen noch ' + (price - current.coins) + ' Pookie-Münzen.'); return;
     }
-    const next = {
-      ...current,
-      coins: isAdmin ? current.coins : current.coins - price,
-      ownedItems: current.ownedItems.includes(item.id) ? current.ownedItems : [...current.ownedItems, item.id],
-      equippedItems: { ...equipped, [item.slot]: item.id },
-      equippedItem: item.slot === 'head' ? item.id : (equipped.head ?? ''),
-    };
+    const nextOwned = current.ownedItems.includes(item.id) ? current.ownedItems : [...current.ownedItems, item.id];
+    const next = item.slot === 'model'
+      ? { ...current, coins: isAdmin ? current.coins : current.coins - price, ownedItems: nextOwned, characterModel: item.modelId ?? 'pookie' }
+      : { ...current, coins: isAdmin ? current.coins : current.coins - price, ownedItems: nextOwned, equippedItems: { ...equipped, [item.slot]: [...(equipped[item.slot] ?? []), item.id] }, equippedItem: equipped.head?.[0] ?? '' };
     saveCommunityState(next); setState(next);
-    setShopMessage(item.rewardLevel ? item.name + ' als Level-Belohnung erhalten!' : item.name + ' gehört jetzt Pookie!');
+    setShopMessage(item.rewardLevel ? item.name + ' als Level-Belohnung erhalten!' : item.name + ' gehört jetzt zu deiner Sammlung!');
   }
 
   const weekDays = Array.from({ length: 7 }, (_, index) => shiftLocalDate(date, index - 6));
@@ -206,7 +233,7 @@ export default function CommunityHub({ onOpenDiary, onOpenRecipes, onOpenFriends
           <div><span>Münzen</span><b><Coins size={15}/>{state.coins}</b></div>
         </div>
       </div>
-      <div className="community-mascot-stage"><Pookie3DView equippedItems={equippedItems} compact onTap={() => setActiveTab("wardrobe")}/><div className="community-mascot-mood"><Heart size={13} fill="currentColor"/>{mood}</div>
+      <div className="community-mascot-stage"><Pookie3DView equippedItems={equippedItems} characterModel={characterModel} bodyColor={bodyColor} compact onTap={() => setActiveTab("wardrobe")}/><div className="community-mascot-mood"><Heart size={13} fill="currentColor"/>{mood}</div>
         <div className="community-satisfaction"><span>Pookies Zufriedenheit</span><div><i style={{ width: satisfaction + '%' }}/></div><b>{Math.round(satisfaction)}%</b></div>
       </div>
     </div>
@@ -249,21 +276,23 @@ export default function CommunityHub({ onOpenDiary, onOpenRecipes, onOpenFriends
       <div className="community-card-heading"><div><p className="eyebrow">POOKIES KLEIDERSCHRANK</p><h3>Dein Pookie, dein Style</h3></div><span className="shop-balance"><Coins size={15}/>{state.coins}</span></div>
       <p className="community-soft-note">Ziehe Pookie mit der Maus oder deinem Finger, um ihn komplett zu drehen. Du kannst mehrere Cosmetics gleichzeitig kombinieren.{isAdmin ? ' Admin-Zugang: Alle Cosmetics sind freigeschaltet.' : ''}</p>
       <div className="pookie-wardrobe-layout">
-        <div className="pookie-wardrobe-stage"><Pookie3DView equippedItems={equippedItems}/><span className="pookie-wardrobe-hint">360° · Ziehen zum Drehen</span></div>
+        <div className="pookie-wardrobe-stage"><Pookie3DView equippedItems={equippedItems} characterModel={characterModel} bodyColor={bodyColor}/><span className="pookie-wardrobe-hint">360° · Ziehen zum Drehen</span></div>
         <div className="pookie-wardrobe-inventory">
           <div className="pookie-wardrobe-filters">
             <button className={wardrobeFilter === 'all' ? 'active' : ''} onClick={() => setWardrobeFilter('all')}>Alle</button>
-            {(Object.keys(slotLabels) as CosmeticSlot[]).map(slot => <button key={slot} className={wardrobeFilter === slot ? 'active' : ''} onClick={() => setWardrobeFilter(slot)}>{slotLabels[slot]}</button>)}
+            {(['head', 'face', 'outfit', 'effect', 'aura', 'model'] as ShopSlot[]).map(slot => <button key={slot} className={wardrobeFilter === slot ? 'active' : ''} onClick={() => setWardrobeFilter(slot)}>{slotLabels[slot]}</button>)}
+            <button className={wardrobeFilter === 'color' ? 'active' : ''} onClick={() => setWardrobeFilter('color')}>Farben</button>
           </div>
-          <div className="pookie-wardrobe-grid">
+          {wardrobeFilter === 'color' && <div className="pookie-color-panel"><b>Pookies Fellfarbe</b><p>Wähle eine Farbe für dein ursprüngliches Pookie-Modell.</p><div className="pookie-color-swatches">{pookieColors.map(color => <button key={color} type="button" aria-label={'Farbe ' + color} title={color} className={bodyColor.toLowerCase() === color.toLowerCase() ? 'active' : ''} style={{ background: color }} onClick={() => { const current = getCommunityState(); const next = { ...current, bodyColor: color }; saveCommunityState(next); setState(next); setShopMessage('Pookies Farbe wurde geändert.'); }}/>)}</div><label className="pookie-custom-color">Eigene Farbe <input type="color" value={bodyColor} onChange={event => { const current = getCommunityState(); const next = { ...current, bodyColor: event.target.value }; saveCommunityState(next); setState(next); }}/></label></div>}
+          {wardrobeFilter !== 'color' && <div className="pookie-wardrobe-grid">
             {shopItems.filter(item => (isAdmin || state.ownedItems.includes(item.id)) && (wardrobeFilter === 'all' || item.slot === wardrobeFilter)).map(item => {
-              const equipped = equippedItems[item.slot] === item.id;
+              const equipped = item.slot === 'model' ? characterModel === item.modelId : (equippedItems[item.slot] ?? []).includes(item.id);
               return <button type="button" key={item.id} className={'pookie-wardrobe-item' + (equipped ? ' is-equipped' : '')} onClick={() => buy(item)} aria-pressed={equipped}>
-                <span>{item.emoji}</span><b>{item.name}</b><small>{equipped ? 'Getragen · Ablegen' : 'An Pookie anziehen'}</small>
+                <span>{item.emoji}</span><b>{item.name}</b><small>{equipped ? 'Aktiv · Ablegen' : item.slot === 'model' ? 'Als Modell verwenden' : 'Anziehen'}</small>
               </button>;
             })}
             {!shopItems.some(item => (isAdmin || state.ownedItems.includes(item.id)) && (wardrobeFilter === 'all' || item.slot === wardrobeFilter)) && <div className="pookie-wardrobe-empty"><Sparkles size={22}/><b>Noch nichts im Schrank</b><span>Im Shop warten neue Looks und Level-Rewards auf dich.</span><button className="primary-button" onClick={() => setActiveTab('shop')}>Zum Shop</button></div>}
-          </div>
+          </div>}
         </div>
       </div>
       {shopMessage && <p className="community-soft-note" role="status">{shopMessage}</p>}
@@ -271,10 +300,10 @@ export default function CommunityHub({ onOpenDiary, onOpenRecipes, onOpenFriends
 
     {activeTab === 'shop' && <section className="card community-card"><div className="community-card-heading"><div><p className="eyebrow">POOKIE'S COSMETIC STORE</p><h3>Neue Looks entdecken</h3></div><span className="shop-balance"><Coins size={15}/>{state.coins}</span></div>
       <p className="community-soft-note">{isAdmin ? 'Admin-Zugang aktiv: Alle aktuellen und zukünftigen Shop-Items sind kostenlos freigeschaltet.' : 'Verdiene Münzen mit deinen Tagesaufgaben. Level-Rewards sind kostenlos, sobald du das jeweilige Level erreichst.'}</p>
-      <div className="pookie-shop-feature"><Pookie3DView equippedItems={equippedItems} compact/><div><b>Dein aktueller Look</b><span>Jedes Teil bleibt dauerhaft in deinem Kleiderschrank. Kombiniere Kopf, Gesicht, Outfit und Effekte.</span><button className="secondary-button" onClick={() => setActiveTab('wardrobe')}>Wardrobe öffnen</button></div></div>
+      <div className="pookie-shop-feature"><Pookie3DView equippedItems={equippedItems} characterModel={characterModel} bodyColor={bodyColor} compact/><div><b>Dein aktueller Look</b><span>Jedes Teil bleibt dauerhaft in deinem Kleiderschrank. Kombiniere beliebig viele Accessoires und Auren oder wechsle dein ganzes Charaktermodell.</span><button className="secondary-button" onClick={() => setActiveTab('wardrobe')}>Wardrobe öffnen</button></div></div>
       <div className="pookie-shop-grid">{shopItems.map(item => {
         const owned = isAdmin || state.ownedItems.includes(item.id);
-        const equipped = equippedItems[item.slot] === item.id;
+        const equipped = item.slot === 'model' ? characterModel === item.modelId : (equippedItems[item.slot] ?? []).includes(item.id);
         const rewardLocked = !isAdmin && !!item.rewardLevel && level < item.rewardLevel;
         const canClaimReward = !!item.rewardLevel && !rewardLocked;
         const canAfford = isAdmin || state.coins >= item.price;
