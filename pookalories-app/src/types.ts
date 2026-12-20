@@ -7,6 +7,8 @@ export interface Profile {
   id: 'local';
   displayName: string;
   calorieGoal: number;
+  maintenanceCaloriesKcal?: number;
+  weeklyDeficitGoalKcal?: number;
   proteinGoalG: number;
   carbsGoalG: number;
   fatGoalG: number;
