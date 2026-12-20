@@ -17,7 +17,7 @@ import { clearLocalPookaloriesGeminiKey, markPookaloriesTutorialCompleted, resto
 import { clearLocalPookaloriesAccount, restorePookaloriesAccount, syncPookalories } from './lib/cloudSync';
 import { supabase } from './lib/supabase';
 import {
-  Activity, Apple, ArrowDownToLine, BookOpen, Bot, Camera, ChefHat, CupSoda, GlassWater,
+  Activity, Apple, ArrowDownToLine, BookOpen, Bot, Camera, CalendarRange, ChefHat, CupSoda, GlassWater,
   Check, CheckCircle2, ShieldCheck, ChevronLeft, ChevronRight, CalendarDays, CircleHelp, Clock3, Droplets, Dumbbell, Egg, Footprints, Heart, House,
   Ellipsis, Mic, Moon, Plus, RefreshCw, ScanBarcode, Search, Send, Settings, Sparkles, Star, Sun, Trash2,
   Utensils, Weight, X, type LucideIcon,
@@ -44,7 +44,7 @@ const fmt = (n: number) => Math.round(n).toLocaleString('de-DE');
 const mealTypes: MealType[] = ['Frühstück', 'Mittagessen', 'Abendessen', 'Snack'];
 const initialTotals: DailyTotals = { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0 };
 
-type Page = 'dashboard' | 'diary' | 'recap' | 'more' | 'recipes' | 'foods' | 'progress' | 'training' | 'ai' | 'settings' | 'calculator' | 'mascot' | 'friends' | 'meal-detail' | 'photo-analysis';
+type Page = 'dashboard' | 'diary' | 'recap' | 'more' | 'recipes' | 'foods' | 'weekly' | 'progress' | 'training' | 'ai' | 'settings' | 'calculator' | 'mascot' | 'friends' | 'meal-detail' | 'photo-analysis';
 type RecipeTimeSlot = Exclude<MealType, 'Snack'>;
 type RecipeIdea = { meal: MealType; timeSlot?: 'Frühstück' | 'Mittagessen' | 'Abendessen'; title: string; description: string; prepMinutes: number; kcal: number; proteinG: number; carbsG: number; fatG: number; ingredients: string[]; steps: string[]; flexibleTip: string; isVegan?: boolean; featuredVegan?: boolean };
 type MealSuggestionLookup = { status: 'loading' | 'done' | 'error'; products: FoodProduct[]; message?: string };
@@ -149,7 +149,7 @@ function getRecipeRotation(now: Date): { meal: RecipeTimeSlot; nextMeal: RecipeT
   const countdown = [hours, minutes, rest].map(value => String(value).padStart(2, '0')).join(':');
   return { meal, nextMeal, countdown };
 }
-const pageTitles: Record<Page, string> = { dashboard: 'Dashboard', diary: 'Tagebuch', recap: 'Tagesrückblick', more: 'Mehr entdecken', recipes: 'Rezeptideen', foods: 'Lebensmittel', progress: 'Activity', training: 'Trainingsplan', ai: 'Pookie AI', settings: 'Einstellungen', calculator: 'Kalorienbedarf', 'photo-analysis': 'Mahlzeit per Foto', mascot: 'Pookie & Aufgaben', friends: 'Freunde', 'meal-detail': 'Mahlzeit im Überblick' };
+const pageTitles: Record<Page, string> = { dashboard: 'Dashboard', diary: 'Tagebuch', recap: 'Tagesrückblick', more: 'Mehr entdecken', recipes: 'Rezeptideen', foods: 'Lebensmittel', weekly: 'Wochendefizit', progress: 'Activity', training: 'Trainingsplan', ai: 'Pookie AI', settings: 'Einstellungen', calculator: 'Kalorienbedarf', 'photo-analysis': 'Mahlzeit per Foto', mascot: 'Pookie & Aufgaben', friends: 'Freunde', 'meal-detail': 'Mahlzeit im Überblick' };
 
 function Pookie({ size = 54 }: { size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 64 64" role="img" aria-label="Pookie-Maskottchen">
@@ -216,6 +216,8 @@ function App() {
   const [page, setPage] = useState<Page>('dashboard');
   const [questsOpen, setQuestsOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState(today());
+  const [selectedWeekStart, setSelectedWeekStart] = useState(() => startOfWeek(today()));
+  const [weekEntries, setWeekEntries] = useState<DiaryEntry[]>([]);
   useEffect(() => { if (page === 'diary' && selectedDate === today()) markCommunityAction(today(), 'diary-viewed'); }, [page, selectedDate]);
   const [trackedDates, setTrackedDates] = useState<string[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -396,6 +398,19 @@ function App() {
   useEffect(() => {
     if (ready) { void refreshDaily(selectedDate); void refreshHistory(); }
   }, [selectedDate, ready]);
+
+  useEffect(() => {
+    if (!ready || page !== 'weekly') return;
+    let active = true;
+    const loadWeekEntries = async () => {
+      const end = shiftDate(selectedWeekStart, 6);
+      const rows = await db.diaryEntries.where('date').between(selectedWeekStart, end, true, true).toArray();
+      if (active) setWeekEntries(rows);
+    };
+    void loadWeekEntries();
+    window.addEventListener('pookalories:data-changed', loadWeekEntries);
+    return () => { active = false; window.removeEventListener('pookalories:data-changed', loadWeekEntries); };
+  }, [page, selectedWeekStart, ready]);
 
   useEffect(() => {
     let previousDate = today();
@@ -1035,6 +1050,7 @@ function App() {
   const navItems: { id: Page; label: string; icon: typeof House }[] = [
     { id: 'dashboard', label: 'Home', icon: House },
     { id: 'diary', label: 'Tagebuch', icon: BookOpen },
+    { id: 'weekly', label: 'Wochendefizit', icon: CalendarRange },
     { id: 'progress', label: 'Fortschritt', icon: Activity },
     { id: 'more', label: 'Mehr', icon: Ellipsis },
   ];
@@ -1159,7 +1175,7 @@ function App() {
   return <div className="app-shell">
     <aside data-pookalories-tour="navigation-sidebar" className="sidebar">
       <div className="brand"><div className="brand-mark"><img src={pookieLogo} alt="" /></div><div><b>Pooka<span>lories</span></b><small>YOUR HEALTH COMPANION</small></div></div>
-      <div className="nav-group"><div className="nav-label">MENÜ</div>{navItems.map(item => <NavButton key={item.id} active={page === item.id || (item.id === 'more' && page !== 'dashboard' && page !== 'diary' && page !== 'progress')} icon={item.icon} label={item.label} onClick={() => { if (item.id === 'diary') setMealComposerOpen(false); setPage(item.id); }}/>)}</div>
+      <div className="nav-group"><div className="nav-label">MENÜ</div>{navItems.map(item => <NavButton key={item.id} active={page === item.id || (item.id === 'more' && page !== 'dashboard' && page !== 'diary' && page !== 'weekly' && page !== 'progress')} icon={item.icon} label={item.label} onClick={() => { if (item.id === 'diary') setMealComposerOpen(false); setPage(item.id); }}/>)}</div>
       <div className="sidebar-bottom"><div className="mascot-note"><Pookie size={48}/><div><b>Hey, Pookie!</b><p>Schön, dass du heute dabei bist.</p></div></div><div className="free-note"><Heart size={13}/> Kostenlos. Ohne Premium-Stufen.</div></div>
     </aside>
     <main className="main-area">
@@ -1180,9 +1196,10 @@ function App() {
       {page === 'recipes' && <RecipesPage recipes={recipesForPage} favorites={recipeFavorites} showingFavorites={showRecipeFavorites} onShowFavorites={setShowRecipeFavorites} onToggleFavorite={toggleRecipeFavorite} loading={recipeLoading} error={recipeError} expanded={expandedRecipes} onToggle={id => { markCommunityAction(today(), 'recipe-viewed'); setExpandedRecipes(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]); }} onRefresh={() => { setRecipeIdeas([]); setRecipeError(''); void loadRecipeIdeas(true, rotation.meal); }} onUse={useRecipeIdea} veganOnly={veganOnly} onVeganOnlyChange={value => { setVeganOnly(value); try { localStorage.setItem('pookalories.vegan-only', String(value)); } catch { /* session preference remains active */ } setRecipeIdeas([]); setRecipeError(''); }} activeMeal={rotation.meal} nextMeal={rotation.nextMeal} countdown={rotation.countdown}/> }
       {page === 'foods' && <FoodsPage searchText={searchText} setSearchText={setSearchText} foods={foods} savedFoods={savedFoods} searching={searching} error={searchError} barcode={barcode} setBarcode={setBarcode} onSearch={runFoodSearch} onBarcode={runBarcodeSearch} onScanBarcode={handleBarcodeDetected} onSelect={food => { setSelectedFood(food); setGrams('100'); }} onToggleFavorite={toggleFavorite} onCreateCustomFood={addCustomFood} onDeleteCustomFood={deleteOwnFood}/ >}
       {page === 'training' && <TrainingPage selectedDate={selectedDate} preferences={trainingPreferences ?? defaultTrainingPreferences()} plan={trainingPlan} sessions={workoutsForDay} loading={trainingLoading} error={trainingError} onSavePreferences={saveTrainingPrefs} onGenerate={generateTrainingPlan} onComplete={completeWorkout} fitnessSearch={fitnessSearch} setFitnessSearch={setFitnessSearch} fitnessExercises={fitnessExercises} fitnessSearching={fitnessSearching} fitnessSearchError={fitnessSearchError} onSearchFitness={searchFitnessExercises}/> }
+      {page === 'weekly' && <WeeklyDeficitPage weekStart={selectedWeekStart} onWeekChange={setSelectedWeekStart} entries={weekEntries} profile={profile}/>}
       {page === 'progress' && <ProgressPage selectedDate={selectedDate} weights={weights} weightInput={weightInput} setWeightInput={setWeightInput} onAddWeight={addWeight} workouts={workoutsForDay} onDeleteWorkout={deleteWorkout}/> }
       {page === 'ai' && <AiPage messages={chatMessages} input={chatInput} setInput={setChatInput} busy={chatBusy} onSend={sendChat}/>}
-      {page === 'calculator' && <CalorieCalculator onBack={() => setPage('more')} onApply={(targets) => { void updateProfile(targets); setPage('dashboard'); showToast('Deine Tagesziele wurden gespeichert.'); }}/>}
+      {page === 'calculator' && <CalorieCalculator onBack={() => setPage('more')} onApply={(targets) => { void updateProfile(targets); setPage('dashboard'); showToast('Deine Tagesziele und dein Wochenziel wurden gespeichert.'); }}/>}
       {page === 'settings' && <SettingsPage profile={profile} onSave={updateProfile} theme={theme} onTheme={changeTheme} onExport={exportData} onImport={importData} aiApiKey={getAiApiKey()} onSaveAiApiKey={saveGeminiKeyForAccount} steps={stepsForDay} healthSyncing={healthSyncing} onSyncSteps={syncHealthSteps}/>}
       <div className="layout-spacer layout-spacer-bottom" aria-hidden="true" />
     </main>
@@ -1190,8 +1207,9 @@ function App() {
       <button className={page === 'dashboard' ? 'active' : ''} onClick={() => setPage('dashboard')}><House size={19}/><span>Home</span></button>
       <button className={page === 'diary' ? 'active' : ''} onClick={() => { setMealComposerOpen(false); setPage('diary'); }}><BookOpen size={19}/><span>Tagebuch</span></button>
       <button type="button" className="mobile-quick-toggle quick-launcher-toggle" data-pookalories-tour="quick-add" aria-label={quickActionsOpen ? 'Schnellaktionen schließen' : 'Schnellaktionen öffnen'} aria-expanded={quickActionsOpen} onClick={() => { if (mealComposerOpen && mealComposerMode === 'choose') { setMealComposerOpen(false); return; } setQuickActionsOpen(value => !value); }}>{<Plus size={24}/>}</button>
+      <button className={page === 'weekly' ? 'active' : ''} onClick={() => setPage('weekly')}><CalendarRange size={19}/><span>Woche</span></button>
       <button className={page === 'progress' ? 'active' : ''} onClick={() => setPage('progress')}><Activity size={19}/><span>Fortschritt</span></button>
-      <button className={page === 'more' || !['dashboard','diary','progress'].includes(page) ? 'active' : ''} onClick={() => setPage('more')}><Ellipsis size={19}/><span>Mehr</span></button>
+      <button className={page === 'more' || !['dashboard','diary','weekly','progress'].includes(page) ? 'active' : ''} onClick={() => setPage('more')}><Ellipsis size={19}/><span>Mehr</span></button>
     </nav>
     {quickActionsOpen && <button className="quick-launcher-scrim" aria-label="Schnellmenü schließen" onClick={() => setQuickActionsOpen(false)}/>}
     {waterMenuOpen && <div className="water-submenu-fan" role="group" aria-label="Wasser hinzufügen">
@@ -1568,6 +1586,60 @@ function TrainingPage({ selectedDate, preferences, plan, sessions, loading, erro
   </div>;
 }
 
+function WeeklyDeficitPage({ weekStart, onWeekChange, entries, profile }: { weekStart: string; onWeekChange: (date: string) => void; entries: DiaryEntry[]; profile: Profile }) {
+  const currentWeekStart = startOfWeek(today());
+  const weekEnd = shiftDate(weekStart, 6);
+  const isCurrentWeek = weekStart === currentWeekStart;
+  const totalIntake = entries.reduce((sum, item) => sum + item.kcal, 0);
+  const weeklyIntakeGoal = profile.calorieGoal * 7;
+  const maintenance = Number(profile.maintenanceCaloriesKcal) || 0;
+  const actualDeficit = maintenance > 0 ? maintenance * 7 - totalIntake : null;
+  const deficitGoal = Number(profile.weeklyDeficitGoalKcal) || 0;
+  const progress = actualDeficit === null || deficitGoal <= 0 ? 0 : Math.max(0, Math.min(100, actualDeficit / deficitGoal * 100));
+  const days = Array.from({ length: 7 }, (_, index) => {
+    const date = shiftDate(weekStart, index);
+    const kcal = entries.filter(item => item.date === date).reduce((sum, item) => sum + item.kcal, 0);
+    const isFuture = date > today();
+    return { date, kcal, isFuture };
+  });
+  const dateRange = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short' });
+  const rangeLabel = dateRange.format(new Date(weekStart + 'T12:00:00')) + ' – ' + dateRange.format(new Date(weekEnd + 'T12:00:00'));
+  const dayNames = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+  return <div className="page-content weekly-deficit-page">
+    <p className="page-intro">Deine komplette Kalorienbilanz – Woche für Woche.</p>
+    <section className="card weekly-period-card">
+      <div className="weekly-period-switch">
+        <button type="button" className="icon-button" aria-label="Vorherige Woche" onClick={() => onWeekChange(shiftDate(weekStart, -7))}><ChevronLeft size={19}/></button>
+        <div><span className="eyebrow">{isCurrentWeek ? 'AKTUELLE WOCHE' : 'WOCHENRÜCKBLICK'}</span><b>{rangeLabel}</b></div>
+        <button type="button" className="icon-button" aria-label="Nächste Woche" disabled={isCurrentWeek || weekStart >= currentWeekStart} onClick={() => onWeekChange(shiftDate(weekStart, 7)}><ChevronRight size={19}/></button>
+      </div>
+    </section>
+    <section className="card weekly-intake-card">
+      <span className="eyebrow">KALORIEN IN DIESER WOCHE</span>
+      <div className="weekly-intake-value"><strong>{fmt(totalIntake)}</strong><span>von {fmt(weeklyIntakeGoal)} kcal</span></div>
+      <div className="weekly-progress-track"><i style={{ width: Math.min(100, weeklyIntakeGoal > 0 ? totalIntake / weeklyIntakeGoal * 100 : 0) + '%' }}/></div>
+      <div className="weekly-intake-foot"><span>{fmt(Math.max(0, weeklyIntakeGoal - totalIntake))} kcal bis zum Wochenziel</span><b>{weeklyIntakeGoal > 0 ? Math.round(totalIntake / weeklyIntakeGoal * 100) : 0}%</b></div>
+    </section>
+    <section className="weekly-metric-grid">
+      <article className="card weekly-metric-card"><span>Dein Wochendefizit-Ziel</span><strong>{deficitGoal > 0 ? fmt(deficitGoal) + ' kcal' : 'Noch nicht festgelegt'}</strong><small>{maintenance > 0 ? 'Automatisch aus dem Bedarfsrechner' : 'Berechne deinen Bedarf im Bedarfsrechner.'}</small></article>
+      <article className="card weekly-metric-card"><span>Dein tatsächliches Defizit</span><strong className={actualDeficit !== null && actualDeficit >= 0 ? 'weekly-positive' : 'weekly-negative'}>{actualDeficit === null ? '—' : (actualDeficit < 0 ? 'Überschuss ' : '') + fmt(Math.abs(actualDeficit)) + ' kcal'}</strong><small>{actualDeficit === null ? 'Noch kein Erhaltungsbedarf hinterlegt' : 'Erhaltungsbedarf der Woche minus Aufnahme'}</small></article>
+    </section>
+    {deficitGoal > 0 && actualDeficit !== null && <section className="card weekly-goal-card"><div className="weekly-goal-heading"><b>Dein Wochenziel</b><strong>{Math.round(progress)}%</strong></div><div className="weekly-progress-track"><i style={{ width: progress + '%' }}/></div><p>{actualDeficit >= deficitGoal ? 'Dein rechnerisches Wochenziel ist erreicht.' : 'Noch ' + fmt(deficitGoal - actualDeficit) + ' kcal bis zu deinem rechnerischen Wochenziel.'}</p></section>}
+    <section className="card weekly-days-card">
+      <CardHeader title="Deine Woche" eyebrow="MONTAG BIS SONNTAG"/>
+      <div className="weekly-day-list">{days.map((day, index) => {
+        const height = Math.max(4, Math.min(100, day.kcal / Math.max(1, profile.calorieGoal) * 100));
+        return <div className={'weekly-day-row' + (day.isFuture ? ' is-future' : '')} key={day.date}>
+          <span className="weekly-day-name">{dayNames[index]}</span>
+          <div className="weekly-day-bar"><i style={{ width: height + '%' }}/></div>
+          <b>{day.isFuture ? '–' : fmt(day.kcal) + ' kcal'}</b>
+        </div>;
+      })}</div>
+      <p className="source-note">Die Wochenwerte aktualisieren sich automatisch, sobald du Mahlzeiten hinzufügst, bearbeitest oder löschst. Nicht erfasste Tage werden als 0 kcal Aufnahme angezeigt.</p>
+    </section>
+  </div>;
+}
+
 function ProgressPage({ selectedDate, weights, weightInput, setWeightInput, onAddWeight, workouts, onDeleteWorkout }: {
   selectedDate: string; weights: WeightEntry[]; weightInput: string; setWeightInput: (s: string) => void; onAddWeight: () => void;
   workouts: WorkoutSession[]; onDeleteWorkout: (id: string) => void;
@@ -1583,7 +1655,7 @@ function SummaryCard({ icon: Icon, value, label }: { icon: LucideIcon; value: st
 function AiPage({ messages, input, setInput, busy, onSend }: { messages: ChatMessage[]; input: string; setInput: (s: string) => void; busy: boolean; onSend: () => void }) {
   return <div className="page-content ai-page"><p className="page-intro">Stelle Fragen zu Lebensmitteln, Nährwerten und alltagstauglicher Ernährung.</p><section className="card chat-card"><div className="chat-heading"><div className="ai-avatar"><Sparkles size={20}/></div><div><b>Pookie AI</b><span>Dein Ernährungsbegleiter</span></div><span className="coming-pill">API erforderlich</span></div><div className="chat-messages">{messages.length === 0 && <div className="ai-welcome"><Pookie size={86}/><h2>Hey! Ich bin Pookie.</h2><p>Ich kann dir helfen, dein Ernährungstagebuch zu verstehen und Fragen rund um Lebensmittel zu beantworten. Verbinde zuerst den KI-Server, damit ich antworten kann.</p><div className="suggestion-row"><button onClick={() => setInput('Wie kann ich mehr Protein in mein Frühstück einbauen?')}>Protein-Frühstück</button><button onClick={() => setInput('Erkläre mir meine Makronährstoffe.')}>Makros verstehen</button></div></div>}{messages.map(m => <div className={`chat-bubble ${m.role}`} key={m.id}><span>{m.role === 'user' ? 'Du' : 'Pookie'}</span><p>{m.content}</p></div>)}{busy && <div className="chat-bubble assistant"><span>Pookie</span><p>Pookie denkt nach …</p></div>}</div><form className="chat-compose" onSubmit={e => { e.preventDefault(); onSend(); }}><input value={input} onChange={e => setInput(e.target.value)} placeholder="Gib deine Frage an Pookie ein …" aria-label="Nachricht an Pookie"/><button className="primary-button" disabled={!input.trim() || busy}><Sparkles size={16}/> Senden</button>{!input.trim() && <small className="input-guidance">Bitte gib zuerst eine Nachricht in das Textfeld ein.</small>}</form></section><p className="disclaimer"><CircleHelp size={14}/> Pookie AI ist kein medizinischer Dienst und ersetzt keine professionelle Ernährungs- oder Gesundheitsberatung.</p></div>;
 }
-function CalorieCalculator({ onBack, onApply }: { onBack:()=>void; onApply:(targets:Pick<Profile,'calorieGoal'|'proteinGoalG'|'carbsGoalG'|'fatGoalG'>)=>void }) {
+function CalorieCalculator({ onBack, onApply }: { onBack:()=>void; onApply:(targets:Pick<Profile,'calorieGoal'|'proteinGoalG'|'carbsGoalG'|'fatGoalG'> & { maintenanceCaloriesKcal: number; weeklyDeficitGoalKcal: number })=>void }) {
   const [age,setAge]=useState('30'); const [sex,setSex]=useState<'female'|'male'|'other'>('female');
   const [height,setHeight]=useState('170'); const [weight,setWeight]=useState('70');
   const [activity,setActivity]=useState('1.4'); const [goal,setGoal]=useState<'maintain'|'gentle-loss'|'gentle-gain'>('maintain');
@@ -1594,7 +1666,7 @@ function CalorieCalculator({ onBack, onApply }: { onBack:()=>void; onApply:(targ
   const tdee=bmr*factor;
   const target=Math.round((goal==='gentle-loss'?tdee-Math.min(350,tdee*.12):goal==='gentle-gain'?tdee+150:tdee)/50)*50;
   const protein=Math.round(w*1.4); const fat=Math.round(target*.30/9); const carbs=Math.max(0,Math.round((target-protein*4-fat*9)/4));
-  return <div className="page-content"><button className="secondary-button" onClick={onBack}>← Zurück zu Einstellungen</button><section className="card"><CardHeader title="Dein Kalorienbedarf" eyebrow="PERSÖNLICHE SCHÄTZUNG"/><p className="settings-copy">Die Berechnung nutzt Alter, Größe, Gewicht und Aktivität. Sie ist eine Orientierung, keine medizinische Vorgabe.</p><div className="calculator-grid"><label className="number-setting">Alter in Jahren<input type="number" min="18" max="100" value={age} onChange={e=>setAge(e.target.value)}/></label><label className="number-setting">Geschlecht für Formel<select value={sex} onChange={e=>setSex(e.target.value as typeof sex)}><option value="female">Weiblich</option><option value="male">Männlich</option><option value="other">Divers / keine Angabe</option></select></label><label className="number-setting">Größe in cm<input type="number" min="130" max="230" value={height} onChange={e=>setHeight(e.target.value)}/></label><label className="number-setting">Gewicht in kg<input type="number" min="35" max="300" step="0.1" value={weight} onChange={e=>setWeight(e.target.value)}/></label><label className="number-setting">Aktivität<select value={activity} onChange={e=>setActivity(e.target.value)}><option value="1.2">Wenig Bewegung</option><option value="1.4">Leicht aktiv (1–3 Tage/Woche)</option><option value="1.55">Mäßig aktiv (3–5 Tage/Woche)</option><option value="1.725">Sehr aktiv (6–7 Tage/Woche)</option></select></label><label className="number-setting">Ziel<select value={goal} onChange={e=>setGoal(e.target.value as typeof goal)}><option value="maintain">Gewicht halten</option><option value="gentle-loss">Langsam abnehmen</option><option value="gentle-gain">Langsam zunehmen</option></select></label></div></section>{valid ? <section className="card calculator-result"><div className="eyebrow">GESCHÄTZTER TAGESBEDARF</div><strong>{Math.round(target).toLocaleString('de-DE')} kcal</strong><p>Grundumsatz ca. {Math.round(bmr).toLocaleString('de-DE')} kcal · Gesamtbedarf ca. {Math.round(tdee).toLocaleString('de-DE')} kcal</p><div className="calculator-macros"><div><b>{protein} g</b><span>Protein</span></div><div><b>{carbs} g</b><span>Kohlenhydrate</span></div><div><b>{fat} g</b><span>Fett</span></div></div>{sex==='other'&&<p className="source-note">Bei dieser Auswahl wird ein mittlerer Formelwert verwendet; der tatsächliche Bedarf kann abweichen.</p>}<button className="primary-button" onClick={()=>onApply({calorieGoal:target,proteinGoalG:protein,carbsGoalG:carbs,fatGoalG:fat})}>Diese Ziele übernehmen</button></section> : <section className="card"><p>Bitte gib gültige Werte ein. Diese Berechnung ist für Erwachsene ab 18 Jahren ausgelegt.</p></section>}<p className="disclaimer"><CircleHelp size={14}/> Keine Diätvorgaben: Bei Schwangerschaft, Erkrankungen, Essstörung oder Unsicherheit bitte den Bedarf mit qualifiziertem Fachpersonal besprechen. Bei niedrigem errechnetem Bedarf nicht eigenständig weiter reduzieren.</p></div>;
+  return <div className="page-content"><button className="secondary-button" onClick={onBack}>← Zurück zu Einstellungen</button><section className="card"><CardHeader title="Dein Kalorienbedarf" eyebrow="PERSÖNLICHE SCHÄTZUNG"/><p className="settings-copy">Die Berechnung nutzt Alter, Größe, Gewicht und Aktivität. Sie ist eine Orientierung, keine medizinische Vorgabe.</p><div className="calculator-grid"><label className="number-setting">Alter in Jahren<input type="number" min="18" max="100" value={age} onChange={e=>setAge(e.target.value)}/></label><label className="number-setting">Geschlecht für Formel<select value={sex} onChange={e=>setSex(e.target.value as typeof sex)}><option value="female">Weiblich</option><option value="male">Männlich</option><option value="other">Divers / keine Angabe</option></select></label><label className="number-setting">Größe in cm<input type="number" min="130" max="230" value={height} onChange={e=>setHeight(e.target.value)}/></label><label className="number-setting">Gewicht in kg<input type="number" min="35" max="300" step="0.1" value={weight} onChange={e=>setWeight(e.target.value)}/></label><label className="number-setting">Aktivität<select value={activity} onChange={e=>setActivity(e.target.value)}><option value="1.2">Wenig Bewegung</option><option value="1.4">Leicht aktiv (1–3 Tage/Woche)</option><option value="1.55">Mäßig aktiv (3–5 Tage/Woche)</option><option value="1.725">Sehr aktiv (6–7 Tage/Woche)</option></select></label><label className="number-setting">Ziel<select value={goal} onChange={e=>setGoal(e.target.value as typeof goal)}><option value="maintain">Gewicht halten</option><option value="gentle-loss">Langsam abnehmen</option><option value="gentle-gain">Langsam zunehmen</option></select></label></div></section>{valid ? <section className="card calculator-result"><div className="eyebrow">GESCHÄTZTER TAGESBEDARF</div><strong>{Math.round(target).toLocaleString('de-DE')} kcal</strong><p>Grundumsatz ca. {Math.round(bmr).toLocaleString('de-DE')} kcal · Gesamtbedarf ca. {Math.round(tdee).toLocaleString('de-DE')} kcal</p><div className="calculator-macros"><div><b>{protein} g</b><span>Protein</span></div><div><b>{carbs} g</b><span>Kohlenhydrate</span></div><div><b>{fat} g</b><span>Fett</span></div></div>{sex==='other'&&<p className="source-note">Bei dieser Auswahl wird ein mittlerer Formelwert verwendet; der tatsächliche Bedarf kann abweichen.</p>}<button className="primary-button" onClick={()=>onApply({calorieGoal:target,proteinGoalG:protein,carbsGoalG:carbs,fatGoalG:fat,maintenanceCaloriesKcal:Math.round(tdee),weeklyDeficitGoalKcal:Math.max(0,Math.round((tdee-target)*7))})}>Diese Ziele übernehmen</button></section> : <section className="card"><p>Bitte gib gültige Werte ein. Diese Berechnung ist für Erwachsene ab 18 Jahren ausgelegt.</p></section>}<p className="disclaimer"><CircleHelp size={14}/> Keine Diätvorgaben: Bei Schwangerschaft, Erkrankungen, Essstörung oder Unsicherheit bitte den Bedarf mit qualifiziertem Fachpersonal besprechen. Bei niedrigem errechnetem Bedarf nicht eigenständig weiter reduzieren.</p></div>;
 }
 
 function SettingsPage({ profile, onSave, theme, onTheme, onExport, onImport, aiApiKey, onSaveAiApiKey, steps, healthSyncing, onSyncSteps }: { profile: Profile; onSave: (patch: Partial<Profile>) => Promise<void>; theme: ThemeMode; onTheme: (t: ThemeMode) => Promise<void>; onExport: () => Promise<void>; onImport: (file?: File) => Promise<void>; aiApiKey: string; onSaveAiApiKey: (key:string)=>Promise<void>; steps: DailyStepSummary | null; healthSyncing: boolean; onSyncSteps: () => void; }) {
