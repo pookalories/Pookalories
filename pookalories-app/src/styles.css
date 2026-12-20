@@ -2308,3 +2308,40 @@ button{ -webkit-tap-highlight-color:transparent }
     align-self:center;
   }
 }
+
+
+/* Wochendefizit */
+.weekly-deficit-page{max-width:900px}
+.weekly-period-switch{display:grid;grid-template-columns:42px minmax(0,1fr) 42px;align-items:center;gap:12px}
+.weekly-period-switch>div{display:grid;gap:5px;text-align:center}
+.weekly-period-switch>div>b{font-size:17px}
+.weekly-period-switch .icon-button{width:40px;height:40px}
+.weekly-period-switch button:disabled{opacity:.3;cursor:not-allowed}
+.weekly-intake-card{display:grid;gap:13px}
+.weekly-intake-value{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.weekly-intake-value strong{font-size:clamp(29px,6vw,42px);letter-spacing:-1.6px}
+.weekly-intake-value span{font-size:13px;color:var(--muted)}
+.weekly-progress-track{height:11px;border-radius:99px;background:var(--surface2);overflow:hidden}
+.weekly-progress-track i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#8b70e8,#b59bf5);transition:width .3s ease}
+.weekly-intake-foot{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:11px}
+.weekly-intake-foot b{color:var(--text)}
+.weekly-metric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.weekly-metric-card{display:grid;gap:9px;min-width:0}
+.weekly-metric-card>span{font-size:11px;color:var(--muted);font-weight:650}
+.weekly-metric-card>strong{font-size:clamp(17px,3vw,24px);line-height:1.2;overflow-wrap:anywhere}
+.weekly-metric-card>small{font-size:10px;color:var(--muted);line-height:1.5}
+.weekly-positive{color:#159765}
+.weekly-negative{color:#d97757}
+.weekly-goal-card{display:grid;gap:10px}
+.weekly-goal-heading{display:flex;justify-content:space-between;align-items:center;font-size:12px}
+.weekly-goal-heading strong{color:var(--purple);font-size:18px}
+.weekly-goal-card p{margin:0;color:var(--muted);font-size:11px}
+.weekly-day-list{display:grid;gap:13px}
+.weekly-day-row{display:grid;grid-template-columns:28px minmax(0,1fr) 86px;align-items:center;gap:10px}
+.weekly-day-name{font-size:11px;color:var(--muted);font-weight:750}
+.weekly-day-row>b{text-align:right;font-size:10px;font-variant-numeric:tabular-nums}
+.weekly-day-bar{height:9px;border-radius:99px;background:var(--surface2);overflow:hidden}
+.weekly-day-bar i{display:block;height:100%;border-radius:inherit;background:var(--purple);min-width:0}
+.weekly-day-row.is-future{opacity:.38}
+.weekly-days-card .source-note{margin-top:16px;line-height:1.5}
+@media(max-width:570px){.weekly-metric-grid{gap:8px}.weekly-metric-card{padding:13px}.weekly-period-switch{gap:6px}.weekly-period-switch>div>b{font-size:14px}.weekly-day-row{grid-template-columns:24px minmax(0,1fr) 75px;gap:7px}.weekly-day-row>b{font-size:9px}}
