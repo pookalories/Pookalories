@@ -1611,7 +1611,7 @@ function WeeklyDeficitPage({ weekStart, onWeekChange, entries, profile }: { week
       <div className="weekly-period-switch">
         <button type="button" className="icon-button" aria-label="Vorherige Woche" onClick={() => onWeekChange(shiftDate(weekStart, -7))}><ChevronLeft size={19}/></button>
         <div><span className="eyebrow">{isCurrentWeek ? 'AKTUELLE WOCHE' : 'WOCHENRÜCKBLICK'}</span><b>{rangeLabel}</b></div>
-        <button type="button" className="icon-button" aria-label="Nächste Woche" disabled={isCurrentWeek || weekStart >= currentWeekStart} onClick={() => onWeekChange(shiftDate(weekStart, 7)}><ChevronRight size={19}/></button>
+        <button type="button" className="icon-button" aria-label="Nächste Woche" disabled={isCurrentWeek || weekStart >= currentWeekStart} onClick={() => onWeekChange(shiftDate(weekStart, 7))}><ChevronRight size={19}/></button>
       </div>
     </section>
     <section className="card weekly-intake-card">
