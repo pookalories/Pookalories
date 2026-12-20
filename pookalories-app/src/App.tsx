@@ -1593,7 +1593,8 @@ function WeeklyDeficitPage({ weekStart, onWeekChange, entries, profile }: { week
   const totalIntake = entries.reduce((sum, item) => sum + item.kcal, 0);
   const weeklyIntakeGoal = profile.calorieGoal * 7;
   const maintenance = Number(profile.maintenanceCaloriesKcal) || 0;
-  const actualDeficit = maintenance > 0 ? maintenance * 7 - totalIntake : null;
+  const elapsedDays = days.filter(day => !day.isFuture).length;
+  const actualDeficit = maintenance > 0 && entries.length > 0 ? maintenance * elapsedDays - totalIntake : null;
   const deficitGoal = Number(profile.weeklyDeficitGoalKcal) || 0;
   const progress = actualDeficit === null || deficitGoal <= 0 ? 0 : Math.max(0, Math.min(100, actualDeficit / deficitGoal * 100));
   const days = Array.from({ length: 7 }, (_, index) => {
@@ -1632,10 +1633,10 @@ function WeeklyDeficitPage({ weekStart, onWeekChange, entries, profile }: { week
         return <div className={'weekly-day-row' + (day.isFuture ? ' is-future' : '')} key={day.date}>
           <span className="weekly-day-name">{dayNames[index]}</span>
           <div className="weekly-day-bar"><i style={{ width: height + '%' }}/></div>
-          <b>{day.isFuture ? '–' : fmt(day.kcal) + ' kcal'}</b>
+          <b>{day.isFuture ? '–' : day.kcal > 0 ? fmt(day.kcal) + ' kcal' : 'Keine Einträge'}</b>
         </div>;
       })}</div>
-      <p className="source-note">Die Wochenwerte aktualisieren sich automatisch, sobald du Mahlzeiten hinzufügst, bearbeitest oder löschst. Nicht erfasste Tage werden als 0 kcal Aufnahme angezeigt.</p>
+      <p className="source-note">Die Wochenwerte aktualisieren sich automatisch, sobald du Mahlzeiten hinzufügst, bearbeitest oder löschst. Tage ohne Einträge werden nicht als tatsächlich kalorienfrei gewertet. Das Defizit ist eine Schätzung auf Basis deiner erfassten Mahlzeiten – fehlende Einträge können den Wert verfälschen.</p>
     </section>
   </div>;
 }
