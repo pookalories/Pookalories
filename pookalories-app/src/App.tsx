@@ -1593,16 +1593,17 @@ function WeeklyDeficitPage({ weekStart, onWeekChange, entries, profile }: { week
   const totalIntake = entries.reduce((sum, item) => sum + item.kcal, 0);
   const weeklyIntakeGoal = profile.calorieGoal * 7;
   const maintenance = Number(profile.maintenanceCaloriesKcal) || 0;
-  const elapsedDays = days.filter(day => !day.isFuture).length;
-  const actualDeficit = maintenance > 0 && entries.length > 0 ? maintenance * elapsedDays - totalIntake : null;
   const deficitGoal = Number(profile.weeklyDeficitGoalKcal) || 0;
-  const progress = actualDeficit === null || deficitGoal <= 0 ? 0 : Math.max(0, Math.min(100, actualDeficit / deficitGoal * 100));
   const days = Array.from({ length: 7 }, (_, index) => {
     const date = shiftDate(weekStart, index);
     const kcal = entries.filter(item => item.date === date).reduce((sum, item) => sum + item.kcal, 0);
     const isFuture = date > today();
     return { date, kcal, isFuture };
   });
+  const elapsedDays = days.filter(day => !day.isFuture).length;
+  const actualDeficit = maintenance > 0 && entries.length > 0 ? maintenance * elapsedDays - totalIntake : null;
+  const deficitGoalToDate = isCurrentWeek ? deficitGoal * elapsedDays / 7 : deficitGoal;
+  const progress = actualDeficit === null || deficitGoalToDate <= 0 ? 0 : Math.max(0, Math.min(100, actualDeficit / deficitGoalToDate * 100));
   const dateRange = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short' });
   const rangeLabel = dateRange.format(new Date(weekStart + 'T12:00:00')) + ' – ' + dateRange.format(new Date(weekEnd + 'T12:00:00'));
   const dayNames = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
@@ -1625,7 +1626,7 @@ function WeeklyDeficitPage({ weekStart, onWeekChange, entries, profile }: { week
       <article className="card weekly-metric-card"><span>Dein Wochendefizit-Ziel</span><strong>{deficitGoal > 0 ? fmt(deficitGoal) + ' kcal' : 'Noch nicht festgelegt'}</strong><small>{maintenance > 0 ? 'Automatisch aus dem Bedarfsrechner' : 'Berechne deinen Bedarf im Bedarfsrechner.'}</small></article>
       <article className="card weekly-metric-card"><span>Dein tatsächliches Defizit</span><strong className={actualDeficit !== null && actualDeficit >= 0 ? 'weekly-positive' : 'weekly-negative'}>{actualDeficit === null ? '—' : (actualDeficit < 0 ? 'Überschuss ' : '') + fmt(Math.abs(actualDeficit)) + ' kcal'}</strong><small>{actualDeficit === null ? 'Noch kein Erhaltungsbedarf hinterlegt' : 'Erhaltungsbedarf der Woche minus Aufnahme'}</small></article>
     </section>
-    {deficitGoal > 0 && actualDeficit !== null && <section className="card weekly-goal-card"><div className="weekly-goal-heading"><b>Dein Wochenziel</b><strong>{Math.round(progress)}%</strong></div><div className="weekly-progress-track"><i style={{ width: progress + '%' }}/></div><p>{actualDeficit >= deficitGoal ? 'Dein rechnerisches Wochenziel ist erreicht.' : 'Noch ' + fmt(deficitGoal - actualDeficit) + ' kcal bis zu deinem rechnerischen Wochenziel.'}</p></section>}
+    {deficitGoal > 0 && actualDeficit !== null && <section className="card weekly-goal-card"><div className="weekly-goal-heading"><b>Dein Wochenziel</b><strong>{Math.round(progress)}%</strong></div><div className="weekly-progress-track"><i style={{ width: progress + '%' }}/></div><p>{actualDeficit >= deficitGoalToDate ? 'Dein anteiliges Wochenziel ist erreicht.' : 'Noch ' + fmt(deficitGoalToDate - actualDeficit) + ' kcal bis zu deinem anteiligen Wochenziel.'}</p></section>}
     <section className="card weekly-days-card">
       <CardHeader title="Deine Woche" eyebrow="MONTAG BIS SONNTAG"/>
       <div className="weekly-day-list">{days.map((day, index) => {
