@@ -68,19 +68,36 @@ function getRequestAi(req) {
           if (systemText) body.systemInstruction = { parts: [{ text: systemText }] };
           if (Object.keys(generationConfig).length) body.generationConfig = generationConfig;
 
-          const response = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(request.model)}:generateContent`,
-            {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                'x-goog-api-key': personalKey,
+          const requestTimeoutMs = Number.isFinite(request.timeout_ms)
+            ? Math.max(10_000, Math.min(120_000, request.timeout_ms))
+            : 30_000;
+          const sendToGemini = async (model) => {
+            const response = await fetch(
+              `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+              {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'x-goog-api-key': personalKey,
+                },
+                body: JSON.stringify(body),
+                signal: AbortSignal.timeout(requestTimeoutMs),
               },
-              body: JSON.stringify(body),
-              signal: AbortSignal.timeout(30_000),
-            },
-          );
-          const data = await response.json().catch(() => ({}));
+            );
+            const data = await response.json().catch(() => ({}));
+            return { response, data };
+          };
+
+          let { response, data } = await sendToGemini(request.model);
+          const upstreamMessage = String(data?.error?.message || '');
+          const isTemporaryOverload = response.status === 503 ||
+            /high demand|overloaded|temporarily unavailable/i.test(upstreamMessage);
+          // Gemini 3.1 Flash-Lite can temporarily be capacity constrained.
+          // Retry once on a separate stable Flash-Lite model, preserving the user's key.
+          if (!response.ok && isTemporaryOverload && request.model !== 'gemini-3.5-flash-lite') {
+            console.warn('Gemini primary model is overloaded; retrying meal request with gemini-3.5-flash-lite.');
+            ({ response, data } = await sendToGemini('gemini-3.5-flash-lite'));
+          }
           if (!response.ok) {
             const error = new Error(data?.error?.message || `Gemini request failed with HTTP ${response.status}`);
             error.status = response.status;
