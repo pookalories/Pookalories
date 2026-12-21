@@ -709,7 +709,8 @@ function App() {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', ...aiRequestHeaders() },
           body: JSON.stringify({ text: description, detected: [], unmatched: [] }),
-          signal: AbortSignal.timeout(30000),
+          // Allow cold starts and slower Gemini responses without aborting at 30 seconds.
+          signal: AbortSignal.timeout(90_000),
         });
         const data = await response.json() as AiMealEstimateResult & { error?: string };
         if (!response.ok) {
