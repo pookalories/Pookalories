@@ -532,6 +532,9 @@ app.post('/api/ai/meal-estimate', aiLimiter, async (req, res) => {
       response_format: { type: 'json_schema', json_schema: { name: 'meal_estimate', strict: true, schema: mealEstimateSchema } },
       reasoning_effort: 'low', thinking_level: 'LOW',
       max_completion_tokens: 2200,
+      // Food parsing can take longer when Gemini reasons about compound meals.
+      // Keep the upstream deadline comfortably below the client deadline.
+      timeout_ms: 75_000,
     });
     const raw = getMessageText(completion);
     if (!raw) return res.status(502).json({ error: 'Die KI hat keine verwertbare Analyse geliefert.' });
