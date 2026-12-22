@@ -1052,7 +1052,6 @@ function App() {
     { id: 'dashboard', label: 'Home', icon: House },
     { id: 'diary', label: 'Tagebuch', icon: BookOpen },
     { id: 'weekly', label: 'Wochendefizit', icon: CalendarRange },
-    { id: 'progress', label: 'Fortschritt', icon: Activity },
     { id: 'more', label: 'Mehr', icon: Ellipsis },
   ];
   const dateLabel = dayLabel(selectedDate);
@@ -1176,7 +1175,7 @@ function App() {
   return <div className="app-shell">
     <aside data-pookalories-tour="navigation-sidebar" className="sidebar">
       <div className="brand"><div className="brand-mark"><img src={pookieLogo} alt="" /></div><div><b>Pooka<span>lories</span></b><small>YOUR HEALTH COMPANION</small></div></div>
-      <div className="nav-group"><div className="nav-label">MENÜ</div>{navItems.map(item => <NavButton key={item.id} active={page === item.id || (item.id === 'more' && page !== 'dashboard' && page !== 'diary' && page !== 'weekly' && page !== 'progress')} icon={item.icon} label={item.label} onClick={() => { if (item.id === 'diary') setMealComposerOpen(false); setPage(item.id); }}/>)}</div>
+      <div className="nav-group"><div className="nav-label">MENÜ</div>{navItems.map(item => <NavButton key={item.id} active={page === item.id || (item.id === 'more' && page !== 'dashboard' && page !== 'diary' && page !== 'weekly')} icon={item.icon} label={item.label} onClick={() => { if (item.id === 'diary') setMealComposerOpen(false); setPage(item.id); }}/>)}</div>
       <div className="sidebar-bottom"><div className="mascot-note"><Pookie size={48}/><div><b>Hey, Pookie!</b><p>Schön, dass du heute dabei bist.</p></div></div><div className="free-note"><Heart size={13}/> Kostenlos. Ohne Premium-Stufen.</div></div>
     </aside>
     <main className="main-area">
@@ -1209,8 +1208,7 @@ function App() {
       <button className={page === 'diary' ? 'active' : ''} onClick={() => { setMealComposerOpen(false); setPage('diary'); }}><BookOpen size={19}/><span>Tagebuch</span></button>
       <button type="button" className="mobile-quick-toggle quick-launcher-toggle" data-pookalories-tour="quick-add" aria-label={quickActionsOpen ? 'Schnellaktionen schließen' : 'Schnellaktionen öffnen'} aria-expanded={quickActionsOpen} onClick={() => { if (mealComposerOpen && mealComposerMode === 'choose') { setMealComposerOpen(false); return; } setQuickActionsOpen(value => !value); }}>{<Plus size={24}/>}</button>
       <button className={page === 'weekly' ? 'active' : ''} onClick={() => setPage('weekly')}><CalendarRange size={19}/><span>Woche</span></button>
-      <button className={page === 'progress' ? 'active' : ''} onClick={() => setPage('progress')}><Activity size={19}/><span>Fortschritt</span></button>
-      <button className={page === 'more' || !['dashboard','diary','weekly','progress'].includes(page) ? 'active' : ''} onClick={() => setPage('more')}><Ellipsis size={19}/><span>Mehr</span></button>
+      <button className={page === 'more' || !['dashboard','diary','weekly'].includes(page) ? 'active' : ''} onClick={() => setPage('more')}><Ellipsis size={19}/><span>Mehr</span></button>
     </nav>
     {quickActionsOpen && <button className="quick-launcher-scrim" aria-label="Schnellmenü schließen" onClick={() => setQuickActionsOpen(false)}/>}
     {waterMenuOpen && <div className="water-submenu-fan" role="group" aria-label="Wasser hinzufügen">
@@ -1746,6 +1744,7 @@ function MoreHub({ onNavigate }: { onNavigate: (page: Page) => void }) {
       { page: 'training', title: 'Trainingsplan', description: 'Einheiten planen und protokollieren', icon: Dumbbell },
       { page: 'mascot', title: 'Pookie & Quests', description: 'Wohlbefinden, Aufgaben und Shop', icon: Heart },
       { page: 'friends', title: 'Freunde & Ranking', description: 'Gemeinsam Fortschritte verfolgen', icon: Users },
+      { page: 'progress', title: 'Fortschritt', description: 'Deine Entwicklung und Aktivität im Überblick', icon: Activity },
     ]},
     { title: 'Persönlich', items: [
       { page: 'ai', title: 'Pookie AI', description: 'Fragen und Unterstützung im Alltag', icon: Bot },
