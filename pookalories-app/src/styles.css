@@ -2345,3 +2345,23 @@ button{ -webkit-tap-highlight-color:transparent }
 .weekly-day-row.is-future{opacity:.38}
 .weekly-days-card .source-note{margin-top:16px;line-height:1.5}
 @media(max-width:570px){.weekly-metric-grid{gap:8px}.weekly-metric-card{padding:13px}.weekly-period-switch{gap:6px}.weekly-period-switch>div>b{font-size:14px}.weekly-day-row{grid-template-columns:24px minmax(0,1fr) 75px;gap:7px}.weekly-day-row>b{font-size:9px}}
+
+
+/* Pookalories: clear, approachable actions and direct diary editing */
+.dashboard-start-here{gap:14px;border-color:color-mix(in srgb,var(--purple) 22%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,var(--purple-soft) 62%,var(--surface)),var(--surface) 72%)}
+.dashboard-start-heading h2{font-size:16px;margin:5px 0 4px;letter-spacing:-.3px}
+.dashboard-start-heading p{font-size:11px;line-height:1.5;color:var(--muted);margin:0}
+.dashboard-start-actions{display:grid;gap:7px}
+.dashboard-start-actions>button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 11px;border:1px solid var(--line);border-radius:13px;background:var(--surface);color:var(--text);text-align:left}
+.dashboard-start-actions>button>span:nth-child(2){display:grid;gap:2px;flex:1;min-width:0}
+.dashboard-start-actions>button b{font-size:11px}
+.dashboard-start-actions>button small{font-size:9px;color:var(--muted)}
+.dashboard-start-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:var(--purple-soft);color:var(--purple);flex:none}
+.dashboard-start-actions>button>svg:last-child{color:var(--muted)}
+.diary-edit-button{color:var(--purple)!important}
+.diary-edit-modal>label,.diary-edit-fields>label{display:grid;gap:6px;font-size:10px;color:var(--muted);margin:12px 0}
+.diary-edit-modal input{width:100%;min-width:0;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);padding:11px;font:inherit;font-size:12px}
+.diary-edit-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.diary-edit-modal .modal-actions{flex-wrap:wrap}
+@media(max-width:570px){.dashboard-start-actions>button{padding:11px}.diary-edit-fields{grid-template-columns:1fr 1fr}}
+@media(max-width:820px){.mobile-quick-toggle{position:relative}.mobile-quick-label{position:absolute;left:50%;top:calc(100% + 2px);transform:translateX(-50%);font-size:8px;line-height:1;color:var(--muted);white-space:nowrap;font-weight:700}}
