@@ -2468,7 +2468,7 @@ img,video,canvas,svg{max-width:100%}
 }
 
 /* Water amount dialog: dedicated layout for the current ml-entry markup. */
-.water-submenu-fan.water-ml-entry{
+.water-ml-dialog{
   position:fixed!important;
   z-index:90!important;
   left:50%!important;
@@ -2489,7 +2489,7 @@ img,video,canvas,svg{max-width:100%}
   box-shadow:0 22px 60px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.09)!important;
   animation:meal-submenu-rise .22s cubic-bezier(.2,.8,.2,1) both;
 }
-.water-ml-entry> b{
+.water-ml-dialog> b{
   display:block!important;
   margin:0!important;
   font-size:16px!important;
@@ -2518,7 +2518,7 @@ img,video,canvas,svg{max-width:100%}
   white-space:nowrap!important;
 }
 .water-ml-presets button:active{transform:scale(.97)!important;background:rgba(167,139,250,.28)!important}
-.water-ml-entry>label{
+.water-ml-dialog>label{
   display:grid!important;
   grid-template-columns:minmax(0,1fr) minmax(90px,130px)!important;
   align-items:center!important;
@@ -2529,8 +2529,8 @@ img,video,canvas,svg{max-width:100%}
   font-size:12px!important;
   font-weight:650!important;
 }
-.water-ml-entry>label span{min-width:0!important;white-space:normal!important}
-.water-ml-entry>label input{
+.water-ml-dialog>label span{min-width:0!important;white-space:normal!important}
+.water-ml-dialog>label input{
   width:100%!important;
   min-width:0!important;
   min-height:42px!important;
@@ -2542,7 +2542,7 @@ img,video,canvas,svg{max-width:100%}
   font:inherit!important;
   font-size:14px!important;
 }
-.water-ml-entry>.primary-button{
+.water-ml-dialog>.primary-button{
   width:100%!important;
   min-height:46px!important;
   justify-content:center!important;
@@ -2555,7 +2555,7 @@ img,video,canvas,svg{max-width:100%}
   box-shadow:0 8px 20px rgba(233,120,103,.24)!important;
 }
 @media(max-width:390px){
-  .water-submenu-fan.water-ml-entry{
+  .water-ml-dialog{
     width:calc(100vw - 22px)!important;
     padding:14px!important;
     gap:11px!important;
