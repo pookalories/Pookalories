@@ -17,7 +17,7 @@ import { clearLocalPookaloriesGeminiKey, markPookaloriesTutorialCompleted, resto
 import { clearLocalPookaloriesAccount, restorePookaloriesAccount, syncPookalories } from './lib/cloudSync';
 import { supabase } from './lib/supabase';
 import {
-  Activity, Apple, ArrowDownToLine, BookOpen, Bot, Camera, CalendarRange, ChefHat, CupSoda, GlassWater, Edit3,
+  Activity, Apple, ArrowDownToLine, BookOpen, Bot, Camera, CalendarRange, ChefHat, Edit3,
   Check, CheckCircle2, ShieldCheck, ChevronLeft, ChevronRight, CalendarDays, CircleHelp, Clock3, Droplets, Dumbbell, Egg, Footprints, Heart, House,
   Ellipsis, Mic, Moon, Plus, RefreshCw, ScanBarcode, Search, Send, Settings, Sparkles, Star, Sun, Trash2,
   Utensils, Weight, X, type LucideIcon,
@@ -1792,12 +1792,12 @@ function SettingsPage({ profile, onSave, theme, onTheme, onExport, onImport, aiA
 function MoreHub({ onNavigate }: { onNavigate: (page: Page) => void }) {
   const groups: { title: string; items: { page: Page; title: string; description: string; icon: LucideIcon }[] }[] = [
     { title: 'Dein Alltag', items: [
-      { page: 'diary', title: 'Tracking', description: 'Mahlzeiten, Barcode und Diktat verwalten', icon: Utensils },
+      { page: 'diary', title: 'Tracking', description: 'Mahlzeiten eintragen, Lebensmittel suchen und deinen Tag verwalten', icon: Utensils },
       { page: 'recap', title: 'Tagesrückblick', description: 'Deine Mahlzeiten und Fortschritte im Überblick', icon: CalendarDays },
     ]},
     { title: 'Ernährung', items: [
       { page: 'recipes', title: 'Rezeptideen', description: 'Neue Ideen passend zu deinen Zielen', icon: ChefHat },
-      { page: 'foods', title: 'Tracking & Lebensmittel', description: 'Mahlzeiten erfassen, Produkte suchen und Favoriten verwalten', icon: Utensils },
+
     ]},
     { title: 'Aktivität & Motivation', items: [
       { page: 'training', title: 'Trainingsplan', description: 'Einheiten planen und protokollieren', icon: Dumbbell },
