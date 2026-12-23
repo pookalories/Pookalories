@@ -59,6 +59,15 @@ jobs:
           console.log('Test APK will load the live Pookalories website directly.');
           NODE
 
+      - name: Build web app and validate remote WebView source
+        working-directory: pookalories-app
+        run: |
+          npm run build
+          test -s dist/index.html
+          grep -q 'https://pookalories.github.io/Pookalories/' capacitor.config.ts
+          grep -q "de.pookalories.webtest" capacitor.config.ts
+          echo "Web build is valid; Android will load the live GitHub Pages origin."
+
       - name: Generate Android project and launcher icons
         working-directory: pookalories-app
         run: |
