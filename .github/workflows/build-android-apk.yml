@@ -1,6 +1,10 @@
 name: Build Pookalories Remote WebView APK
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/build-android-apk.yml'
   workflow_dispatch:
 
 permissions:
