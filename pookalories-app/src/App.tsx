@@ -17,7 +17,7 @@ import { clearLocalPookaloriesGeminiKey, markPookaloriesTutorialCompleted, resto
 import { clearLocalPookaloriesAccount, restorePookaloriesAccount, syncPookalories } from './lib/cloudSync';
 import { supabase } from './lib/supabase';
 import {
-  Activity, Apple, ArrowDownToLine, BookOpen, Bot, Camera, CalendarRange, ChefHat, CupSoda, GlassWater,
+  Activity, Apple, ArrowDownToLine, BookOpen, Bot, Camera, CalendarRange, ChefHat, CupSoda, GlassWater, Edit3,
   Check, CheckCircle2, ShieldCheck, ChevronLeft, ChevronRight, CalendarDays, CircleHelp, Clock3, Droplets, Dumbbell, Egg, Footprints, Heart, House,
   Ellipsis, Mic, Moon, Plus, RefreshCw, ScanBarcode, Search, Send, Settings, Sparkles, Star, Sun, Trash2,
   Utensils, Weight, X, type LucideIcon,
@@ -512,6 +512,23 @@ function App() {
   }
   async function deleteEntry(id: string) {
     await db.diaryEntries.delete(id); await refreshDaily(selectedDate); await refreshHistory(); showToast('Eintrag entfernt.');
+  }
+  async function updateDiaryEntry(id: string, values: { foodName: string; grams: number; kcal: number }) {
+    const current = await db.diaryEntries.get(id);
+    if (!current) return;
+    const grams = Math.max(1, Math.min(3000, values.grams));
+    const gramFactor = current.grams > 0 ? grams / current.grams : 1;
+    const components = current.components?.map(component => recalculateMealComponent(component, component.grams * gramFactor));
+    await db.diaryEntries.update(id, {
+      foodName: values.foodName.trim() || current.foodName,
+      grams,
+      kcal: Math.max(0, values.kcal),
+      proteinG: current.proteinG * gramFactor,
+      carbsG: current.carbsG * gramFactor,
+      fatG: current.fatG * gramFactor,
+      ...(components ? { components } : {}),
+    });
+    await refreshDaily(selectedDate); await refreshHistory(); showToast('Mahlzeit wurde aktualisiert.');
   }
   async function moveEntryToMeal(id: string, nextMeal: MealType) {
     await db.diaryEntries.update(id, { meal: nextMeal });
@@ -1190,7 +1207,7 @@ function App() {
       {page === 'recap' && <DailyRecapPage selectedDate={selectedDate} totals={totals} entries={entries} waterBottles={waterEntries.length} workouts={workoutsForDay} onOpenDiary={() => setPage('diary')}/>}
       
       {page === 'photo-analysis' && <PhotoMealAnalysisPage preview={mealPhotoPreview} analyzing={mealAiAnalyzing} message={mealAiMessage} estimate={mealEstimate} onSelect={analyzeMealPhoto} onSave={addEstimatedMealToDiary} onBack={() => setPage('dashboard')} onReset={() => { mealAnalysisRequest.current += 1; setMealAiAnalyzing(false); setMealEstimate(null); setMealPhotoPreview(''); setMealAiMessage(''); }}/ >}
-      {page === 'diary' && <DiaryPage selectedDate={selectedDate} recentEntryId={recentEntryId} entries={entries} totals={totals} onDelete={deleteEntry} onMoveMeal={moveEntryToMeal} onAdd={() => { setMealComposerOpen(false); setPage('foods'); }} showMealComposer={mealComposerOpen} mealComposerMode={mealComposerMode} mealDescription={mealDescription} setMealDescription={value => { mealAnalysisRequest.current += 1; setMealAiAnalyzing(false); setMealDescription(value); setMealEstimate(null); setMealSuggestionLookups({}); setMealAiMessage(''); }} meal={meal} setMeal={setMeal} estimate={mealEstimate} onAnalyze={analyzeMealDescription} analyzing={mealAiAnalyzing} aiMessage={mealAiMessage} onUpdateComponent={updateEstimatedComponent} onSaveEstimatedMeal={addEstimatedMealToDiary} suggestions={mealSuggestionLookups} onSearchUnknown={searchUnknownMealTerm} onUseSuggestion={useUnknownMealSuggestion}/>}
+      {page === 'diary' && <DiaryPage selectedDate={selectedDate} recentEntryId={recentEntryId} entries={entries} totals={totals} onDelete={deleteEntry} onUpdateEntry={updateDiaryEntry} onMoveMeal={moveEntryToMeal} onAdd={() => { setMealComposerOpen(false); setPage('foods'); }} showMealComposer={mealComposerOpen} mealComposerMode={mealComposerMode} mealDescription={mealDescription} setMealDescription={value => { mealAnalysisRequest.current += 1; setMealAiAnalyzing(false); setMealDescription(value); setMealEstimate(null); setMealSuggestionLookups({}); setMealAiMessage(''); }} meal={meal} setMeal={setMeal} estimate={mealEstimate} onAnalyze={analyzeMealDescription} analyzing={mealAiAnalyzing} aiMessage={mealAiMessage} onUpdateComponent={updateEstimatedComponent} onSaveEstimatedMeal={addEstimatedMealToDiary} suggestions={mealSuggestionLookups} onSearchUnknown={searchUnknownMealTerm} onUseSuggestion={useUnknownMealSuggestion}/>}
       {page === 'mascot' && <CommunityHub onOpenDiary={() => { markCommunityAction(today(), 'diary-viewed'); setPage('diary'); }} onOpenRecipes={() => setPage('recipes')} onOpenFriends={() => setPage('friends')}/>}
       {page === 'friends' && <FriendsHub/>}
       {page === 'recipes' && <RecipesPage recipes={recipesForPage} favorites={recipeFavorites} showingFavorites={showRecipeFavorites} onShowFavorites={setShowRecipeFavorites} onToggleFavorite={toggleRecipeFavorite} loading={recipeLoading} error={recipeError} expanded={expandedRecipes} onToggle={id => { markCommunityAction(today(), 'recipe-viewed'); setExpandedRecipes(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]); }} onRefresh={() => { setRecipeIdeas([]); setRecipeError(''); void loadRecipeIdeas(true, rotation.meal); }} onUse={useRecipeIdea} veganOnly={veganOnly} onVeganOnlyChange={value => { setVeganOnly(value); try { localStorage.setItem('pookalories.vegan-only', String(value)); } catch { /* session preference remains active */ } setRecipeIdeas([]); setRecipeError(''); }} activeMeal={rotation.meal} nextMeal={rotation.nextMeal} countdown={rotation.countdown}/> }
@@ -1334,8 +1351,8 @@ function WeekCalendar({ selectedDate, trackedDates, onSelect, onToday }: { selec
   </div>;
 }
 
-function DiaryPage({ selectedDate, recentEntryId, entries, totals, onDelete, onMoveMeal, onAdd, showMealComposer, mealComposerMode, mealDescription, setMealDescription, meal, setMeal, estimate, onAnalyze, analyzing, aiMessage, onUpdateComponent, onSaveEstimatedMeal, suggestions, onSearchUnknown, onUseSuggestion }: {
-  selectedDate: string; recentEntryId: string | null; entries: DiaryEntry[]; totals: DailyTotals; onDelete: (id: string) => void; onMoveMeal: (id: string, meal: MealType) => void; onAdd: () => void; showMealComposer: boolean; mealComposerMode: 'choose' | 'describe';
+function DiaryPage({ selectedDate, recentEntryId, entries, totals, onDelete, onUpdateEntry, onMoveMeal, onAdd, showMealComposer, mealComposerMode, mealDescription, setMealDescription, meal, setMeal, estimate, onAnalyze, analyzing, aiMessage, onUpdateComponent, onSaveEstimatedMeal, suggestions, onSearchUnknown, onUseSuggestion }: {
+  selectedDate: string; recentEntryId: string | null; entries: DiaryEntry[]; totals: DailyTotals; onDelete: (id: string) => void; onUpdateEntry: (id: string, values: { foodName: string; grams: number; kcal: number }) => Promise<void>; onMoveMeal: (id: string, meal: MealType) => void; onAdd: () => void; showMealComposer: boolean; mealComposerMode: 'choose' | 'describe';
   mealDescription: string; setMealDescription: (value: string) => void; meal: MealType; setMeal: (value: MealType) => void;
   estimate: MealEstimate | null; onAnalyze: () => void; analyzing: boolean; aiMessage: string; onUpdateComponent: (id: string, grams: number) => void; onSaveEstimatedMeal: () => void;
   suggestions: Record<string, MealSuggestionLookup>; onSearchUnknown: (term: string) => void; onUseSuggestion: (term: string, food: FoodProduct) => void;
