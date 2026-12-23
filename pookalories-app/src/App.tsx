@@ -1204,7 +1204,7 @@ function App() {
       </header>
       <div className={page === 'settings' ? 'auth-panel-visible' : 'auth-panel-hidden'}><AuthPanel/></div>
       {page === 'more' && <MoreHub onNavigate={setPage}/>} 
-      {page === 'dashboard' && <Dashboard profile={profile} totals={totals} entries={entries} waterEntries={waterEntries} workouts={workoutsForDay} water={waterToday} steps={stepsForDay} onNavigate={setPage} onOpenWaterMenu={() => { setQuickActionsOpen(false); setMealComposerOpen(false); setWaterMenuOpen(true); }} onQuickAdd={() => setPage('diary')} onOpenMeal={(mealType) => { setSelectedMeal(mealType); setPage('meal-detail'); }}/> }
+      {page === 'dashboard' && <Dashboard profile={profile} selectedDate={selectedDate} totals={totals} entries={entries} waterEntries={waterEntries} workouts={workoutsForDay} water={waterToday} steps={stepsForDay} onNavigate={setPage} onOpenWaterMenu={() => { setQuickActionsOpen(false); setMealComposerOpen(false); setWaterMenuOpen(true); }} onQuickAdd={() => setPage('diary')} onOpenMeal={(mealType) => { setSelectedMeal(mealType); setPage('meal-detail'); }}/> }
       {page === 'meal-detail' && <MealDetailPage meal={selectedMeal} selectedDate={selectedDate} entries={entries.filter(entry => entry.meal === selectedMeal)} onBack={() => setPage('dashboard')} onAddDescribed={() => { setMeal(selectedMeal); setMealDescription(''); setMealComposerMode('describe'); setMealComposerOpen(true); setPage('diary'); }} onDelete={deleteEntry} onMoveMeal={moveEntryToMeal}/>}
       {page === 'recap' && <DailyRecapPage onOpenDiary={() => { setSelectedDate(shiftDate(today(), -1)); setPage('diary'); }}/ >}
       
@@ -1310,8 +1310,8 @@ function PhotoMealAnalysisPage({ preview, analyzing, message, estimate, onSelect
  {!preview&&<div className="photo-analysis-hint"><Camera size={18}/><span>Gute Beleuchtung und eine freie Sicht auf den Teller helfen bei der Erkennung.</span></div>}</div>;
 }
 
-function Dashboard({ profile, totals, entries, waterEntries, workouts, water, steps, onNavigate, onOpenWaterMenu, onQuickAdd, onOpenMeal }: { 
-  profile: Profile; totals: DailyTotals; entries: DiaryEntry[]; waterEntries: WaterEntry[]; workouts: WorkoutSession[]; water: number; steps: DailyStepSummary | null; onNavigate: (p: Page) => void; onOpenWaterMenu: () => void; onQuickAdd: () => void; onOpenMeal: (meal: MealType) => void;
+function Dashboard({ profile, selectedDate, totals, entries, waterEntries, workouts, water, steps, onNavigate, onOpenWaterMenu, onQuickAdd, onOpenMeal }: { 
+  profile: Profile; selectedDate: string; totals: DailyTotals; entries: DiaryEntry[]; waterEntries: WaterEntry[]; workouts: WorkoutSession[]; water: number; steps: DailyStepSummary | null; onNavigate: (p: Page) => void; onOpenWaterMenu: () => void; onQuickAdd: () => void; onOpenMeal: (meal: MealType) => void;
 }) {
   const remaining = profile.calorieGoal - totals.kcal; const percent = Math.min(100, totals.kcal / Math.max(1, profile.calorieGoal) * 100);
   const workoutKcal = workouts.reduce((sum, item) => sum + item.activeKcal, 0);
@@ -1341,7 +1341,7 @@ function Dashboard({ profile, totals, entries, waterEntries, workouts, water, st
     </div>
     <div className="dashboard-right">
       <section className="card water-card-compact"><div className="water-compact-line"><div><b>{fmt(water)} ml</b><span>Wasser getrunken</span><small>Ziel: {fmt(profile.waterGoalMl)} ml</small></div><button type="button" className="bottle-add-button" onClick={onOpenWaterMenu}><Droplets size={16}/> Hinzufügen</button></div><div className="water-progress"><div style={{ width: `${Math.min(100, water/profile.waterGoalMl*100)}%` }}/></div></section>
-      <section className="card tracking-timeline-card"><div className="tracking-timeline-heading"><div><span className="eyebrow">HEUTE</span><h2>Dein Tracking-Verlauf</h2></div><button type="button" className="text-action" onClick={() => onNavigate('diary')}>Tagebuch öffnen</button></div>
+      <section className="card tracking-timeline-card"><div className="tracking-timeline-heading"><div><span className="eyebrow">{selectedDate === today() ? 'HEUTE' : dayLabel(selectedDate)}</span><h2>Dein Tracking-Verlauf</h2></div><button type="button" className="text-action" onClick={() => onNavigate('diary')}>Tagebuch öffnen</button></div>
         {trackingEvents.length ? <div className="tracking-timeline">{trackingEvents.map(event => <div className="tracking-event" key={`${event.icon}-${event.id}`}><span className={`tracking-event-dot ${event.icon}`}>{event.icon === 'meal' ? <Utensils size={13}/> : event.icon === 'water' ? <Droplets size={13}/> : <Dumbbell size={13}/>}</span><div className="tracking-event-copy"><b>{event.label}</b><small>{event.detail}</small></div><div className="tracking-event-meta"><span>{new Date(event.time).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}</span>{event.value && <b>{event.value}</b>}</div></div>)}</div> : <p className="tracking-timeline-empty">Hier erscheinen deine Mahlzeiten, dein Wasser und deine Trainings, sobald du heute etwas erfasst hast.</p>}
       </section>
       <div className="dashboard-steps-hint"><Footprints size={14}/><span>{steps ? `${fmt(steps.steps)} Schritte` : 'Schritte noch nicht synchronisiert'}</span></div>
