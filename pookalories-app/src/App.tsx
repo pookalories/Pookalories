@@ -1230,11 +1230,13 @@ function App() {
       <button className={page === 'more' || !['dashboard','diary','weekly'].includes(page) ? 'active' : ''} onClick={() => setPage('more')}><Ellipsis size={19}/><span>Mehr</span></button>
     </nav>
     {quickActionsOpen && <button className="quick-launcher-scrim" aria-label="Schnellmenü schließen" onClick={() => setQuickActionsOpen(false)}/>}
-    {waterMenuOpen && <div className="water-ml-dialog" role="group" aria-label="Wassermenge eintragen">
-      <b>Wie viel Wasser?</b>
-      <div className="water-ml-presets">{[250,500,750,1000].map(amount => <button type="button" key={amount} onClick={() => void addWater(amount)}>{amount} ml</button>)}</div>
-      <label><span>Menge in ml</span><input type="number" min="1" max="5000" step="50" value={waterAmountInput} onChange={event => setWaterAmountInput(event.target.value)} /></label>
-      <button type="button" className="primary-button" onClick={() => void addWater(Number(waterAmountInput.replace(',', '.')))}>Wasser eintragen</button>
+    {waterMenuOpen && <div className="water-dialog-backdrop" role="presentation" onClick={() => setWaterMenuOpen(false)} style={{position:'fixed',inset:0,zIndex:9999,display:'flex',alignItems:'flex-end',justifyContent:'center',padding:'16px 12px calc(88px + env(safe-area-inset-bottom))',boxSizing:'border-box',background:'rgba(4,9,20,.58)',backdropFilter:'blur(3px)'}}>
+      <section className="water-ml-dialog" role="dialog" aria-modal="true" aria-label="Wassermenge eintragen" onClick={event => event.stopPropagation()} style={{position:'relative',width:'min(440px,100%)',maxHeight:'min(70dvh,480px)',overflowY:'auto',boxSizing:'border-box',display:'flex',flexDirection:'column',gap:14,padding:18,border:'1px solid rgba(187,165,255,.35)',borderRadius:22,background:'linear-gradient(155deg,#263653 0%,#1a2944 100%)',color:'#f8f6ff',boxShadow:'0 22px 60px rgba(0,0,0,.5)'}}>
+      <b style={{display:'block',fontSize:17,fontWeight:800,lineHeight:1.25}}>Wie viel Wasser?</b>
+      <div className="water-ml-presets" style={{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:7}}>{[250,500,750,1000].map(amount => <button type="button" key={amount} onClick={() => void addWater(amount)} style={{minWidth:0,minHeight:44,padding:'8px 4px',border:'1px solid rgba(187,165,255,.35)',borderRadius:12,background:'rgba(167,139,250,.18)',color:'#f8f6ff',font:'inherit',fontSize:12,fontWeight:750,whiteSpace:'nowrap'}}>{amount} ml</button>)}</div>
+      <label style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) minmax(90px,130px)',alignItems:'center',gap:12,margin:0,color:'#d2d9e8',fontSize:12,fontWeight:650}}><span>Menge in ml</span><input type="number" min="1" max="5000" step="50" value={waterAmountInput} onChange={event => setWaterAmountInput(event.target.value)} style={{width:'100%',minWidth:0,minHeight:44,boxSizing:'border-box',padding:'8px 10px',border:'1px solid rgba(187,165,255,.35)',borderRadius:11,background:'rgba(10,20,38,.65)',color:'#fff',font:'inherit',fontSize:14}} /></label>
+      <button type="button" className="primary-button" onClick={() => void addWater(Number(waterAmountInput.replace(',', '.')))} style={{width:'100%',minHeight:48,justifyContent:'center',border:0,borderRadius:13,background:'linear-gradient(135deg,#f28b72,#e97867)',color:'#fff',fontSize:13,fontWeight:800}}>Wasser eintragen</button>
+      </section>
     </div>}
     {mealComposerOpen && mealComposerMode === 'choose' && <div className="meal-submenu-fan" role="group" aria-label="Mahlzeit erfassen">
       <button type="button" className="meal-submenu-action meal-submenu-describe" onClick={() => { setMealComposerMode('describe'); setMealComposerOpen(true); setQuickActionsOpen(false); setPage('diary'); }}>
