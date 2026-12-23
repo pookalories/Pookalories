@@ -2345,3 +2345,124 @@ button{ -webkit-tap-highlight-color:transparent }
 .weekly-day-row.is-future{opacity:.38}
 .weekly-days-card .source-note{margin-top:16px;line-height:1.5}
 @media(max-width:570px){.weekly-metric-grid{gap:8px}.weekly-metric-card{padding:13px}.weekly-period-switch{gap:6px}.weekly-period-switch>div>b{font-size:14px}.weekly-day-row{grid-template-columns:24px minmax(0,1fr) 75px;gap:7px}.weekly-day-row>b{font-size:9px}}
+
+/* =========================================================
+   Pookalories UI polish — shared design and responsive layer
+   ========================================================= */
+:root{
+  --radius-sm:10px;
+  --radius-md:14px;
+  --radius-lg:20px;
+  --radius-xl:26px;
+  --space-1:4px;
+  --space-2:8px;
+  --space-3:12px;
+  --space-4:16px;
+  --space-5:20px;
+  --space-6:24px;
+  --control-height:44px;
+  --focus-ring:0 0 0 3px color-mix(in srgb,var(--purple) 22%,transparent);
+  --surface-raised:var(--surface);
+}
+:root[data-theme='dark']{
+  --shadow:0 12px 32px rgba(0,0,0,.2);
+}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+  text-rendering:optimizeLegibility;
+}
+button,input,select,textarea{accent-color:var(--purple)}
+button{
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+  outline:2px solid var(--purple);
+  outline-offset:2px;
+  box-shadow:var(--focus-ring);
+}
+.card{
+  border-radius:var(--radius-lg);
+  box-shadow:var(--shadow);
+  background:var(--surface-raised);
+  transition:border-color .18s ease,box-shadow .18s ease;
+}
+.card-header,.page-heading,.section-heading{min-width:0}
+.card h2,.card h3,.page-content h2,.page-content h3{
+  overflow-wrap:anywhere;
+  text-wrap:balance;
+}
+.page-content{gap:clamp(14px,1.8vw,20px)}
+.page-content p{line-height:1.55}
+.primary-button,.secondary-button,.icon-button,.icon-quiet,
+.text-action,.bottle-add-button,.mobile-nav button{
+  -webkit-tap-highlight-color:transparent;
+  transition:background-color .18s ease,border-color .18s ease,color .18s ease,transform .18s ease,box-shadow .18s ease;
+}
+.primary-button,.secondary-button{
+  min-height:var(--control-height);
+  border-radius:var(--radius-md);
+  font-weight:700;
+}
+.primary-button{box-shadow:0 5px 14px color-mix(in srgb,var(--purple) 18%,transparent)}
+.primary-button:active,.secondary-button:active,.icon-button:active{transform:scale(.98)}
+input:not([type=checkbox]):not([type=radio]),select,textarea{
+  min-height:var(--control-height);
+  border-radius:var(--radius-md);
+  border:1px solid var(--line);
+  background:var(--surface);
+  color:var(--text);
+}
+textarea{min-height:96px;resize:vertical}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:.82}
+button:disabled{box-shadow:none;transform:none}
+img,video,canvas,svg{max-width:100%}
+.app-shell,.main-area,.page-content,.dashboard-grid,.dashboard-left,.dashboard-right{min-width:0}
+.dashboard-grid{gap:clamp(14px,1.8vw,20px)}
+.dashboard-left,.dashboard-right{gap:clamp(14px,1.8vw,20px)}
+.progress-track,.weekly-progress-track,.weekly-day-bar,.water-progress{overflow:hidden}
+.progress-fill,.weekly-progress-track i,.weekly-day-bar i,.water-progress>div{transition:width .35s ease}
+.tracking-timeline-card,.water-card-compact{min-width:0}
+.tracking-event-copy,.tracking-event-meta{min-width:0}
+.tracking-event-copy b,.tracking-event-copy small{overflow-wrap:anywhere}
+.empty-state,.tracking-timeline-empty{line-height:1.6}
+.modal-backdrop{overscroll-behavior:contain}
+.food-modal,.modal-content,.quest-side-drawer{max-height:min(88dvh,900px);overflow-y:auto;overscroll-behavior:contain}
+.mobile-nav{
+  padding-bottom:calc(7px + env(safe-area-inset-bottom));
+  min-height:calc(72px + env(safe-area-inset-bottom));
+}
+.mobile-nav button{min-width:0;min-height:54px}
+@media(hover:hover) and (pointer:fine){
+  .card:hover{border-color:color-mix(in srgb,var(--purple) 22%,var(--line))}
+  .primary-button:hover{filter:brightness(1.04);transform:translateY(-1px)}
+  .secondary-button:hover,.icon-button:hover,.text-action:hover{border-color:var(--purple)}
+}
+@media(max-width:820px){
+  .dashboard-grid{grid-template-columns:minmax(0,1fr)}
+  .dashboard-left,.dashboard-right{width:100%}
+}
+@media(max-width:570px){
+  html{scroll-padding-top:68px}
+  .main-area{padding-left:clamp(12px,3.8vw,16px);padding-right:clamp(12px,3.8vw,16px)}
+  .page-content{gap:13px}
+  .card{border-radius:17px}
+  .primary-button,.secondary-button{min-height:42px}
+  .mobile-nav{left:0;right:0}
+  .tracking-timeline-card{overflow:hidden}
+}
+@media(max-width:360px){
+  .card{padding:12px}
+  .mobile-nav button{font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{
+    scroll-behavior:auto!important;
+    animation-duration:.01ms!important;
+    animation-iteration-count:1!important;
+    transition-duration:.01ms!important;
+  }
+}
