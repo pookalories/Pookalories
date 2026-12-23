@@ -1801,9 +1801,8 @@ function MoreHub({ onNavigate }: { onNavigate: (page: Page) => void }) {
     ]},
     { title: 'Aktivität & Motivation', items: [
       { page: 'training', title: 'Trainingsplan', description: 'Einheiten planen und protokollieren', icon: Dumbbell },
-      { page: 'mascot', title: 'Pookie & Quests', description: 'Wohlbefinden, Aufgaben und Shop', icon: Heart },
-      { page: 'friends', title: 'Freunde & Ranking', description: 'Gemeinsam Fortschritte verfolgen', icon: Users },
-      { page: 'progress', title: 'Fortschritt', description: 'Deine Entwicklung und Aktivität im Überblick', icon: Activity },
+      { page: 'mascot', title: 'Pookie & Quests', description: 'Aufgaben, Shop und deine Freunde', icon: Heart },
+            { page: 'progress', title: 'Fortschritt', description: 'Deine Entwicklung und Aktivität im Überblick', icon: Activity },
     ]},
     { title: 'Persönlich', items: [
       { page: 'ai', title: 'Pookie AI', description: 'Fragen und Unterstützung im Alltag', icon: Bot },
