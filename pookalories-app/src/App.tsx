@@ -254,7 +254,7 @@ function App() {
     if (!waterMenuOpen) return;
     const closeWaterMenuOnOutsidePointer = (event: PointerEvent) => {
       const target = event.target;
-      if (target instanceof Element && target.closest('.water-submenu-fan, .bottle-add-button, .quick-orbit-water')) return;
+      if (target instanceof Element && target.closest('.water-ml-dialog, .meal-submenu-fan, .bottle-add-button, .quick-orbit-water')) return;
       setWaterMenuOpen(false);
     };
     // pointerdown fires before the opening click; this avoids closing the menu
@@ -1230,7 +1230,7 @@ function App() {
       <button className={page === 'more' || !['dashboard','diary','weekly'].includes(page) ? 'active' : ''} onClick={() => setPage('more')}><Ellipsis size={19}/><span>Mehr</span></button>
     </nav>
     {quickActionsOpen && <button className="quick-launcher-scrim" aria-label="Schnellmenü schließen" onClick={() => setQuickActionsOpen(false)}/>}
-    {waterMenuOpen && <div className="water-submenu-fan water-ml-entry" role="group" aria-label="Wassermenge eintragen">
+    {waterMenuOpen && <div className="water-ml-dialog" role="group" aria-label="Wassermenge eintragen">
       <b>Wie viel Wasser?</b>
       <div className="water-ml-presets">{[250,500,750,1000].map(amount => <button type="button" key={amount} onClick={() => void addWater(amount)}>{amount} ml</button>)}</div>
       <label><span>Menge in ml</span><input type="number" min="1" max="5000" step="50" value={waterAmountInput} onChange={event => setWaterAmountInput(event.target.value)} /></label>
