@@ -2345,3 +2345,39 @@ button{ -webkit-tap-highlight-color:transparent }
 .weekly-day-row.is-future{opacity:.38}
 .weekly-days-card .source-note{margin-top:16px;line-height:1.5}
 @media(max-width:570px){.weekly-metric-grid{gap:8px}.weekly-metric-card{padding:13px}.weekly-period-switch{gap:6px}.weekly-period-switch>div>b{font-size:14px}.weekly-day-row{grid-template-columns:24px minmax(0,1fr) 75px;gap:7px}.weekly-day-row>b{font-size:9px}}
+
+
+/* Clear daily tracking timeline */
+.tracking-timeline-card{gap:13px}
+.tracking-timeline-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tracking-timeline-heading h2{font-size:15px;margin:4px 0 0;letter-spacing:-.3px}
+.tracking-timeline-heading .text-action{display:inline-flex;align-items:center;gap:3px;font-size:10px}
+.tracking-timeline{display:grid;gap:0}
+.tracking-event{position:relative;display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:54px;padding:7px 0}
+.tracking-event:not(:last-child):after{content:"";position:absolute;left:14px;top:39px;bottom:-7px;width:1px;background:var(--line)}
+.tracking-event-dot{z-index:1;width:29px;height:29px;border-radius:10px;display:grid;place-items:center;background:var(--purple-soft);color:var(--purple)}
+.tracking-event-dot.water{background:color-mix(in srgb,#60a5fa 14%,var(--surface));color:#4d91d9}
+.tracking-event-dot.workout{background:color-mix(in srgb,#f59e0b 14%,var(--surface));color:#c68b27}
+.tracking-event-copy{display:grid;gap:3px;min-width:0}
+.tracking-event-copy b{font-size:11px;overflow-wrap:anywhere}
+.tracking-event-copy small{font-size:9px;color:var(--muted)}
+.tracking-event-meta{display:grid;justify-items:end;gap:3px;white-space:nowrap}
+.tracking-event-meta span{font-size:9px;color:var(--muted)}
+.tracking-event-meta b{font-size:10px}
+.tracking-timeline-empty{margin:0;padding:13px;border-radius:11px;background:var(--bg);color:var(--muted);font-size:10px;line-height:1.55}
+.water-ml-entry{grid-template-columns:1fr!important;gap:10px!important;padding:15px!important;border:1px solid var(--line)!important;border-radius:17px!important;background:var(--surface)!important;box-shadow:0 14px 38px rgba(20,18,30,.16)!important}
+.water-ml-entry> b{font-size:13px;color:var(--text)}
+.water-ml-presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.water-ml-presets button{padding:9px 3px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--text);font-size:10px;font-weight:800}
+.water-ml-entry label{display:grid;gap:5px;color:var(--muted);font-size:10px}
+.water-ml-entry input{width:100%;box-sizing:border-box;padding:10px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font:inherit;font-size:13px}
+.water-ml-entry>.primary-button{width:100%;justify-content:center}
+.settings-calculator-link{display:inline-flex;align-items:center;gap:4px;margin-top:12px}
+@media(max-width:570px){
+ .tracking-event{grid-template-columns:28px minmax(0,1fr) auto;gap:8px}
+ .water-ml-entry{width:min(390px,calc(100vw - 22px))!important}
+ .water-ml-presets{gap:5px}
+ .diary-item.diary-item-rich{grid-template-columns:38px minmax(0,1fr) auto auto!important;grid-template-areas:"icon info calories calories" "icon edit move remove"!important}
+ .diary-item.diary-item-rich>.diary-edit-button{grid-area:edit!important;justify-self:start}
+ .diary-item.diary-item-rich>.icon-quiet:not(.diary-edit-button){grid-area:remove!important;justify-self:end}
+}
