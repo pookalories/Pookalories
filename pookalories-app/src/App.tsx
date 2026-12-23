@@ -249,6 +249,7 @@ function App() {
   const [chatBusy, setChatBusy] = useState(false);
   const [quickActionsOpen, setQuickActionsOpen] = useState(false);
   const [waterMenuOpen, setWaterMenuOpen] = useState(false);
+  const [waterAmountInput, setWaterAmountInput] = useState('250');
   useEffect(() => {
     if (!waterMenuOpen) return;
     const closeWaterMenuOnOutsidePointer = (event: PointerEvent) => {
@@ -506,9 +507,10 @@ function App() {
     const next = { ...profile, ...patch, updatedAt: new Date().toISOString() };
     setProfile(next); await saveProfile(next);
   }
-  async function addWater(amountMl: number, container: 'Dose' | 'Glas' | 'Flasche') {
-    await db.waterEntries.add({ id: uid(), date: selectedDate, amountMl, createdAt: new Date().toISOString() });
-    await refreshDaily(selectedDate); await refreshHistory(); setWaterMenuOpen(false); showToast(`${container} Wasser (${amountMl} ml) getrackt.`);
+  async function addWater(amountMl: number) {
+    if (!Number.isFinite(amountMl) || amountMl < 1 || amountMl > 5000) { showToast('Bitte gib eine Menge zwischen 1 und 5.000 ml ein.'); return; }
+    await db.waterEntries.add({ id: uid(), date: selectedDate, amountMl: Math.round(amountMl), createdAt: new Date().toISOString() });
+    await refreshDaily(selectedDate); await refreshHistory(); setWaterMenuOpen(false); setWaterAmountInput('250'); showToast(`${fmt(amountMl)} ml Wasser getrackt.`);
   }
   async function deleteEntry(id: string) {
     await db.diaryEntries.delete(id); await refreshDaily(selectedDate); await refreshHistory(); showToast('Eintrag entfernt.');
@@ -1202,9 +1204,9 @@ function App() {
       </header>
       <div className={page === 'settings' ? 'auth-panel-visible' : 'auth-panel-hidden'}><AuthPanel/></div>
       {page === 'more' && <MoreHub onNavigate={setPage}/>} 
-      {page === 'dashboard' && <Dashboard profile={profile} totals={totals} entries={entries} workouts={workoutsForDay} water={waterToday} waterBottles={waterEntries.length} steps={stepsForDay} onNavigate={setPage} onOpenWaterMenu={() => { setQuickActionsOpen(false); setMealComposerOpen(false); setWaterMenuOpen(true); }} onQuickAdd={() => setPage('diary')} onOpenMeal={(mealType) => { setSelectedMeal(mealType); setPage('meal-detail'); }}/> }
+      {page === 'dashboard' && <Dashboard profile={profile} totals={totals} entries={entries} waterEntries={waterEntries} workouts={workoutsForDay} water={waterToday} steps={stepsForDay} onNavigate={setPage} onOpenWaterMenu={() => { setQuickActionsOpen(false); setMealComposerOpen(false); setWaterMenuOpen(true); }} onQuickAdd={() => setPage('diary')} onOpenMeal={(mealType) => { setSelectedMeal(mealType); setPage('meal-detail'); }}/> }
       {page === 'meal-detail' && <MealDetailPage meal={selectedMeal} selectedDate={selectedDate} entries={entries.filter(entry => entry.meal === selectedMeal)} onBack={() => setPage('dashboard')} onAddDescribed={() => { setMeal(selectedMeal); setMealDescription(''); setMealComposerMode('describe'); setMealComposerOpen(true); setPage('diary'); }} onDelete={deleteEntry} onMoveMeal={moveEntryToMeal}/>}
-      {page === 'recap' && <DailyRecapPage selectedDate={selectedDate} totals={totals} entries={entries} waterBottles={waterEntries.length} workouts={workoutsForDay} onOpenDiary={() => setPage('diary')}/>}
+      {page === 'recap' && <DailyRecapPage onOpenDiary={() => { setSelectedDate(shiftDate(today(), -1)); setPage('diary'); }}/ >}
       
       {page === 'photo-analysis' && <PhotoMealAnalysisPage preview={mealPhotoPreview} analyzing={mealAiAnalyzing} message={mealAiMessage} estimate={mealEstimate} onSelect={analyzeMealPhoto} onSave={addEstimatedMealToDiary} onBack={() => setPage('dashboard')} onReset={() => { mealAnalysisRequest.current += 1; setMealAiAnalyzing(false); setMealEstimate(null); setMealPhotoPreview(''); setMealAiMessage(''); }}/ >}
       {page === 'diary' && <DiaryPage selectedDate={selectedDate} recentEntryId={recentEntryId} entries={entries} totals={totals} onDelete={deleteEntry} onUpdateEntry={updateDiaryEntry} onMoveMeal={moveEntryToMeal} onAdd={() => { setMealComposerOpen(false); setPage('foods'); }} showMealComposer={mealComposerOpen} mealComposerMode={mealComposerMode} mealDescription={mealDescription} setMealDescription={value => { mealAnalysisRequest.current += 1; setMealAiAnalyzing(false); setMealDescription(value); setMealEstimate(null); setMealSuggestionLookups({}); setMealAiMessage(''); }} meal={meal} setMeal={setMeal} estimate={mealEstimate} onAnalyze={analyzeMealDescription} analyzing={mealAiAnalyzing} aiMessage={mealAiMessage} onUpdateComponent={updateEstimatedComponent} onSaveEstimatedMeal={addEstimatedMealToDiary} suggestions={mealSuggestionLookups} onSearchUnknown={searchUnknownMealTerm} onUseSuggestion={useUnknownMealSuggestion}/>}
@@ -1217,7 +1219,7 @@ function App() {
       {page === 'progress' && <ProgressPage selectedDate={selectedDate} weights={weights} weightInput={weightInput} setWeightInput={setWeightInput} onAddWeight={addWeight} workouts={workoutsForDay} onDeleteWorkout={deleteWorkout}/> }
       {page === 'ai' && <AiPage messages={chatMessages} input={chatInput} setInput={setChatInput} busy={chatBusy} onSend={sendChat}/>}
       {page === 'calculator' && <CalorieCalculator onBack={() => setPage('more')} onApply={(targets) => { void updateProfile(targets); setPage('dashboard'); showToast('Deine Tagesziele und dein Wochenziel wurden gespeichert.'); }}/>}
-      {page === 'settings' && <SettingsPage profile={profile} onSave={updateProfile} theme={theme} onTheme={changeTheme} onExport={exportData} onImport={importData} aiApiKey={getAiApiKey()} onSaveAiApiKey={saveGeminiKeyForAccount} steps={stepsForDay} healthSyncing={healthSyncing} onSyncSteps={syncHealthSteps}/>}
+      {page === 'settings' && <SettingsPage profile={profile} onSave={updateProfile} theme={theme} onTheme={changeTheme} onExport={exportData} onImport={importData} aiApiKey={getAiApiKey()} onSaveAiApiKey={saveGeminiKeyForAccount} steps={stepsForDay} healthSyncing={healthSyncing} onSyncSteps={syncHealthSteps} onOpenCalculator={() => setPage('calculator')}/>}
       <div className="layout-spacer layout-spacer-bottom" aria-hidden="true" />
     </main>
     <nav className="mobile-nav" data-pookalories-tour="navigation-mobile">
@@ -1228,10 +1230,11 @@ function App() {
       <button className={page === 'more' || !['dashboard','diary','weekly'].includes(page) ? 'active' : ''} onClick={() => setPage('more')}><Ellipsis size={19}/><span>Mehr</span></button>
     </nav>
     {quickActionsOpen && <button className="quick-launcher-scrim" aria-label="Schnellmenü schließen" onClick={() => setQuickActionsOpen(false)}/>}
-    {waterMenuOpen && <div className="water-submenu-fan" role="group" aria-label="Wasser hinzufügen">
-      <button type="button" className="water-submenu-action" onClick={() => void addWater(250, 'Dose')}><span className="water-submenu-icon"><CupSoda size={23}/></span><b>Dose</b></button>
-      <button type="button" className="water-submenu-action" onClick={() => void addWater(500, 'Glas')}><span className="water-submenu-icon"><GlassWater size={23}/></span><b>Glas</b></button>
-      <button type="button" className="water-submenu-action" onClick={() => void addWater(1000, 'Flasche')}><span className="water-submenu-icon"><Droplets size={23}/></span><b>Flasche</b></button>
+    {waterMenuOpen && <div className="water-submenu-fan water-ml-entry" role="group" aria-label="Wassermenge eintragen">
+      <b>Wie viel Wasser?</b>
+      <div className="water-ml-presets">{[250,500,750,1000].map(amount => <button type="button" key={amount} onClick={() => void addWater(amount)}>{amount} ml</button>)}</div>
+      <label><span>Menge in ml</span><input type="number" min="1" max="5000" step="50" value={waterAmountInput} onChange={event => setWaterAmountInput(event.target.value)} /></label>
+      <button type="button" className="primary-button" onClick={() => void addWater(Number(waterAmountInput.replace(',', '.')))}>Wasser eintragen</button>
     </div>}
     {mealComposerOpen && mealComposerMode === 'choose' && <div className="meal-submenu-fan" role="group" aria-label="Mahlzeit erfassen">
       <button type="button" className="meal-submenu-action meal-submenu-describe" onClick={() => { setMealComposerMode('describe'); setMealComposerOpen(true); setQuickActionsOpen(false); setPage('diary'); }}>
@@ -1263,15 +1266,38 @@ function NavButton({ active, icon: Icon, label, onClick }: { active: boolean; ic
 }
 
 
-function DailyRecapPage({ selectedDate, totals, entries, waterBottles, workouts, onOpenDiary }: { selectedDate: string; totals: DailyTotals; entries: DiaryEntry[]; waterBottles: number; workouts: WorkoutSession[]; onOpenDiary: () => void }) {
+function DailyRecapPage({ onOpenDiary }: { onOpenDiary: () => void }) {
+  const recapDate = shiftDate(today(), -1);
+  const [entries, setEntries] = useState<DiaryEntry[]>([]);
+  const [waterMl, setWaterMl] = useState(0);
+  const [workouts, setWorkouts] = useState<WorkoutSession[]>([]);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    let active = true;
+    void Promise.all([
+      db.diaryEntries.where('date').equals(recapDate).sortBy('createdAt'),
+      db.waterEntries.where('date').equals(recapDate).toArray(),
+      db.workoutSessions.where('date').equals(recapDate).toArray(),
+    ]).then(([dayEntries, dayWater, dayWorkouts]) => {
+      if (!active) return;
+      setEntries(dayEntries); setWaterMl(dayWater.reduce((sum, item) => sum + item.amountMl, 0)); setWorkouts(dayWorkouts);
+    }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [recapDate]);
+  const totals = entries.reduce((sum, item) => ({ kcal: sum.kcal + item.kcal, proteinG: sum.proteinG + item.proteinG, carbsG: sum.carbsG + item.carbsG, fatG: sum.fatG + item.fatG }), initialTotals);
   const notes=['Jeder kleine Schritt zählt. Du musst nicht perfekt sein, um voranzukommen.','Du hast dir Zeit für dich genommen – das ist bereits ein Erfolg.','Fortschritt entsteht durch viele kleine Entscheidungen. Gut gemacht!'];
-  return <div className="page-content daily-recap-page"><section className="card daily-recap-hero"><span className="eyebrow">DEIN TAG IN KURZFORM</span><h2>{dayLabel(selectedDate)}</h2><p>{notes[(Number(selectedDate.slice(-2))||1)%notes.length]}</p></section><section className="card"><CardHeader title="Deine Tageswerte"/><div className="daily-recap-grid"><div><span>Kalorien</span><b>{fmt(totals.kcal)} <small>kcal</small></b></div><div><span>Protein</span><b>{fmt(totals.proteinG)} <small>g</small></b></div><div><span>Kohlenhydrate</span><b>{fmt(totals.carbsG)} <small>g</small></b></div><div><span>Fett</span><b>{fmt(totals.fatG)} <small>g</small></b></div><div><span>Mahlzeiten</span><b>{entries.length}</b></div><div><span>Wasser</span><b>{waterBottles} <small>Fl.</small></b></div><div><span>Training</span><b>{workouts.length}</b></div></div></section><section className="card"><CardHeader title="Deine Mahlzeiten"/>{entries.length?<div className="diary-list">{mealTypes.map(meal=>{const items=entries.filter(item=>item.meal===meal);return items.length?<div className="recap-meal-group" key={meal}><b>{meal}</b>{items.map(item=><div className="diary-item" key={item.id}><div className="diary-info"><b>{item.foodName}</b><span>{fmt(item.kcal)} kcal</span></div></div>)}</div>:null;})}</div>:<EmptyState title="Kein Essen eingetragen" text="An diesem Tag wurden keine Mahlzeiten gespeichert."/>}<button className="outline-action" onClick={onOpenDiary}>Zum Tagebuch</button></section></div>;
+  return <div className="page-content daily-recap-page"><section className="card daily-recap-hero"><span className="eyebrow">DEIN GESTRIGER TAG</span><h2>{dayLabel(recapDate)}</h2><p>{notes[(Number(recapDate.slice(-2))||1)%notes.length]}</p></section>
+    {loading ? <section className="card"><p>Dein gestriger Tag wird geladen …</p></section> : <>
+      <section className="card"><CardHeader title="Deine Tageswerte"/><div className="daily-recap-grid"><div><span>Kalorien</span><b>{fmt(totals.kcal)} <small>kcal</small></b></div><div><span>Protein</span><b>{fmt(totals.proteinG)} <small>g</small></b></div><div><span>Kohlenhydrate</span><b>{fmt(totals.carbsG)} <small>g</small></b></div><div><span>Fett</span><b>{fmt(totals.fatG)} <small>g</small></b></div><div><span>Mahlzeiten</span><b>{entries.length}</b></div><div><span>Wasser</span><b>{fmt(waterMl)} <small>ml</small></b></div><div><span>Training</span><b>{workouts.length}</b></div></div></section>
+      <section className="card"><CardHeader title="Deine Mahlzeiten"/>{entries.length?<div className="diary-list">{mealTypes.map(meal=>{const items=entries.filter(item=>item.meal===meal);return items.length?<div className="recap-meal-group" key={meal}><b>{meal}</b>{items.map(item=><div className="diary-item" key={item.id}><div className="diary-info"><b>{item.foodName}</b><span>{fmt(item.grams)} g · {fmt(item.kcal)} kcal</span></div></div>)}</div>:null;})}</div>:<EmptyState title="Gestern nichts eingetragen" text="Für den Vortag wurden keine Mahlzeiten gespeichert."/>}<button className="outline-action" onClick={onOpenDiary}>Gestriges Tagebuch öffnen</button></section>
+    </>}
+  </div>;
 }
 function DailyRecapPrompt({ onOpenRecap }: { onOpenRecap: () => void }) {
-  const [summary,setSummary]=useState<{date:string;kcal:number;meals:number;bottles:number}|null>(null);
-  useEffect(()=>{let active=true;const check=async()=>{try{const current=today();const key='pookalories.last-opened-local-date';const previous=localStorage.getItem(key);if(!previous||previous===current){localStorage.setItem(key,current);return;}const yesterday=shiftDate(current,-1);const [meals,water]=await Promise.all([db.diaryEntries.where('date').equals(yesterday).toArray(),db.waterEntries.where('date').equals(yesterday).toArray()]);localStorage.setItem(key,current);if(!active||(!meals.length&&!water.length))return;setSummary({date:yesterday,kcal:meals.reduce((sum,item)=>sum+item.kcal,0),meals:meals.length,bottles:water.length});}catch{/* optional recap */}};void check();return()=>{active=false;}},[]);
+  const [summary,setSummary]=useState<{date:string;kcal:number;meals:number;waterMl:number}|null>(null);
+  useEffect(()=>{let active=true;const check=async()=>{try{const current=today();const key='pookalories.last-opened-local-date';const previous=localStorage.getItem(key);if(!previous||previous===current){localStorage.setItem(key,current);return;}const yesterday=shiftDate(current,-1);const [meals,water]=await Promise.all([db.diaryEntries.where('date').equals(yesterday).toArray(),db.waterEntries.where('date').equals(yesterday).toArray()]);localStorage.setItem(key,current);if(!active||(!meals.length&&!water.length))return;setSummary({date:yesterday,kcal:meals.reduce((sum,item)=>sum+item.kcal,0),meals:meals.length,waterMl:water.reduce((sum,item)=>sum+item.amountMl,0)});}catch{/* optional recap */}};void check();return()=>{active=false;}},[]);
   if(!summary)return null;
-  return <div className="daily-recap-prompt-backdrop" role="dialog" aria-modal="true" aria-label="Dein Tagesrückblick"><section className="daily-recap-prompt card"><button className="modal-close" onClick={()=>setSummary(null)} aria-label="Schließen"><X size={18}/></button><div className="recap-prompt-mascot"><Pookie size={62}/></div><span className="eyebrow">POOKIE HAT NOCH ETWAS FÜR DICH</span><h2>Dein gestriger Tag</h2><p>Du hast {summary.meals} {summary.meals===1?'Mahlzeit':'Mahlzeiten'} erfasst, {fmt(summary.kcal)} kcal getrackt und {summary.bottles} {summary.bottles===1?'Flasche':'Flaschen'} Wasser getrunken.</p><blockquote>„Du musst nicht jeden Tag alles schaffen. Wichtig ist, dass du weitermachst.“</blockquote><button className="primary-button" onClick={()=>{setSummary(null);onOpenRecap();}}>Rückblick ansehen</button><button className="text-action" onClick={()=>setSummary(null)}>Später</button></section></div>;
+  return <div className="daily-recap-prompt-backdrop" role="dialog" aria-modal="true" aria-label="Dein Tagesrückblick"><section className="daily-recap-prompt card"><button className="modal-close" onClick={()=>setSummary(null)} aria-label="Schließen"><X size={18}/></button><div className="recap-prompt-mascot"><Pookie size={62}/></div><span className="eyebrow">POOKIE HAT NOCH ETWAS FÜR DICH</span><h2>Dein gestriger Tag</h2><p>Du hast {summary.meals} {summary.meals===1?'Mahlzeit':'Mahlzeiten'} erfasst, {fmt(summary.kcal)} kcal getrackt und {fmt(summary.waterMl)} ml Wasser getrunken.</p><blockquote>„Du musst nicht jeden Tag alles schaffen. Wichtig ist, dass du weitermachst.“</blockquote><button className="primary-button" onClick={()=>{setSummary(null);onOpenRecap();}}>Rückblick ansehen</button><button className="text-action" onClick={()=>setSummary(null)}>Später</button></section></div>;
 }
 
 function PhotoMealAnalysisPage({ preview, analyzing, message, estimate, onSelect, onSave, onBack, onReset }: { preview: string; analyzing: boolean; message: string; estimate: MealEstimate | null; onSelect: (file: File) => void; onSave: () => void; onBack: () => void; onReset: () => void }) {
@@ -1284,11 +1310,16 @@ function PhotoMealAnalysisPage({ preview, analyzing, message, estimate, onSelect
  {!preview&&<div className="photo-analysis-hint"><Camera size={18}/><span>Gute Beleuchtung und eine freie Sicht auf den Teller helfen bei der Erkennung.</span></div>}</div>;
 }
 
-function Dashboard({ profile, totals, entries, workouts, water, waterBottles, steps, onNavigate, onOpenWaterMenu, onQuickAdd, onOpenMeal }: { 
-  profile: Profile; totals: DailyTotals; entries: DiaryEntry[]; workouts: WorkoutSession[]; water: number; waterBottles: number; steps: DailyStepSummary | null; onNavigate: (p: Page) => void; onOpenWaterMenu: () => void; onQuickAdd: () => void; onOpenMeal: (meal: MealType) => void;
+function Dashboard({ profile, totals, entries, waterEntries, workouts, water, steps, onNavigate, onOpenWaterMenu, onQuickAdd, onOpenMeal }: { 
+  profile: Profile; totals: DailyTotals; entries: DiaryEntry[]; waterEntries: WaterEntry[]; workouts: WorkoutSession[]; water: number; steps: DailyStepSummary | null; onNavigate: (p: Page) => void; onOpenWaterMenu: () => void; onQuickAdd: () => void; onOpenMeal: (meal: MealType) => void;
 }) {
   const remaining = profile.calorieGoal - totals.kcal; const percent = Math.min(100, totals.kcal / Math.max(1, profile.calorieGoal) * 100);
   const workoutKcal = workouts.reduce((sum, item) => sum + item.activeKcal, 0);
+  const trackingEvents = [
+    ...entries.map(entry => ({ id: entry.id, time: entry.createdAt, label: entry.foodName, detail: `${fmt(entry.grams)} g`, value: `${fmt(entry.kcal)} kcal`, icon: 'meal' as const })),
+    ...waterEntries.map(entry => ({ id: entry.id, time: entry.createdAt, label: 'Wasser', detail: `${fmt(entry.amountMl)} ml`, value: '', icon: 'water' as const })),
+    ...workouts.map(item => ({ id: item.id, time: item.completedAt, label: item.title, detail: `${fmt(item.durationMinutes)} Min. Training`, value: `${fmt(item.activeKcal)} kcal`, icon: 'workout' as const })),
+  ].sort((a,b) => new Date(b.time).getTime() - new Date(a.time).getTime());
   const mealIcons = ['☀', '◉', '☾', '♡'];
   const macros = [
     { name: 'Protein', value: totals.proteinG, goal: profile.proteinGoalG, unit: 'g', color: 'var(--purple)' },
@@ -1303,13 +1334,16 @@ function Dashboard({ profile, totals, entries, workouts, water, waterBottles, st
         <div className="dashboard-start-heading"><span className="eyebrow">DEIN NÄCHSTER SCHRITT</span><h2>Was möchtest du machen?</h2><p>Wähle einfach aus – Pookalories kümmert sich um den Rest.</p></div>
         <div className="dashboard-start-actions">
           <button type="button" onClick={onQuickAdd}><span className="dashboard-start-icon"><Utensils size={18}/></span><span><b>Essen eintragen</b><small>Beschreiben oder suchen</small></span><ChevronRight size={17}/></button>
-          <button type="button" onClick={onOpenWaterMenu}><span className="dashboard-start-icon"><Droplets size={18}/></span><span><b>Wasser hinzufügen</b><small>Dose, Glas oder Flasche</small></span><ChevronRight size={17}/></button>
+          <button type="button" onClick={onOpenWaterMenu}><span className="dashboard-start-icon"><Droplets size={18}/></span><span><b>Wasser hinzufügen</b><small>Menge in ml eintragen</small></span><ChevronRight size={17}/></button>
           <button type="button" onClick={() => onNavigate('training')}><span className="dashboard-start-icon"><Dumbbell size={18}/></span><span><b>Training öffnen</b><small>Planen oder eintragen</small></span><ChevronRight size={17}/></button>
         </div>
       </section>
     </div>
     <div className="dashboard-right">
-      <section className="card water-card-compact"><div className="water-compact-line"><div><b>{waterBottles}</b><span>{waterBottles === 1 ? 'Flasche' : 'Flaschen'} getrunken</span><small>Ziel: {Math.max(1,Math.round(profile.waterGoalMl/500))} Flaschen</small></div><button type="button" className="bottle-add-button" onClick={onOpenWaterMenu}><Droplets size={16}/> Hinzufügen</button></div><div className="water-progress"><div style={{ width: `${Math.min(100, water/profile.waterGoalMl*100)}%` }}/></div></section>
+      <section className="card water-card-compact"><div className="water-compact-line"><div><b>{fmt(water)} ml</b><span>Wasser getrunken</span><small>Ziel: {fmt(profile.waterGoalMl)} ml</small></div><button type="button" className="bottle-add-button" onClick={onOpenWaterMenu}><Droplets size={16}/> Hinzufügen</button></div><div className="water-progress"><div style={{ width: `${Math.min(100, water/profile.waterGoalMl*100)}%` }}/></div></section>
+      <section className="card tracking-timeline-card"><div className="tracking-timeline-heading"><div><span className="eyebrow">HEUTE</span><h2>Dein Tracking-Verlauf</h2></div><button type="button" className="text-action" onClick={() => onNavigate('diary')}>Tagebuch öffnen</button></div>
+        {trackingEvents.length ? <div className="tracking-timeline">{trackingEvents.map(event => <div className="tracking-event" key={`${event.icon}-${event.id}`}><span className={`tracking-event-dot ${event.icon}`}>{event.icon === 'meal' ? <Utensils size={13}/> : event.icon === 'water' ? <Droplets size={13}/> : <Dumbbell size={13}/>}</span><div className="tracking-event-copy"><b>{event.label}</b><small>{event.detail}</small></div><div className="tracking-event-meta"><span>{new Date(event.time).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}</span>{event.value && <b>{event.value}</b>}</div></div>)}</div> : <p className="tracking-timeline-empty">Hier erscheinen deine Mahlzeiten, dein Wasser und deine Trainings, sobald du heute etwas erfasst hast.</p>}
+      </section>
       <div className="dashboard-steps-hint"><Footprints size={14}/><span>{steps ? `${fmt(steps.steps)} Schritte` : 'Schritte noch nicht synchronisiert'}</span></div>
       
     </div>
@@ -1695,7 +1729,7 @@ function CalorieCalculator({ onBack, onApply }: { onBack:()=>void; onApply:(targ
   return <div className="page-content"><button className="secondary-button" onClick={onBack}>← Zurück zu Einstellungen</button><section className="card"><CardHeader title="Dein Kalorienbedarf" eyebrow="PERSÖNLICHE SCHÄTZUNG"/><p className="settings-copy">Die Berechnung nutzt Alter, Größe, Gewicht und Aktivität. Sie ist eine Orientierung, keine medizinische Vorgabe.</p><div className="calculator-grid"><label className="number-setting">Alter in Jahren<input type="number" min="18" max="100" value={age} onChange={e=>setAge(e.target.value)}/></label><label className="number-setting">Geschlecht für Formel<select value={sex} onChange={e=>setSex(e.target.value as typeof sex)}><option value="female">Weiblich</option><option value="male">Männlich</option><option value="other">Divers / keine Angabe</option></select></label><label className="number-setting">Größe in cm<input type="number" min="130" max="230" value={height} onChange={e=>setHeight(e.target.value)}/></label><label className="number-setting">Gewicht in kg<input type="number" min="35" max="300" step="0.1" value={weight} onChange={e=>setWeight(e.target.value)}/></label><label className="number-setting">Aktivität<select value={activity} onChange={e=>setActivity(e.target.value)}><option value="1.2">Wenig Bewegung</option><option value="1.4">Leicht aktiv (1–3 Tage/Woche)</option><option value="1.55">Mäßig aktiv (3–5 Tage/Woche)</option><option value="1.725">Sehr aktiv (6–7 Tage/Woche)</option></select></label><label className="number-setting">Ziel<select value={goal} onChange={e=>setGoal(e.target.value as typeof goal)}><option value="maintain">Gewicht halten</option><option value="gentle-loss">Langsam abnehmen</option><option value="gentle-gain">Langsam zunehmen</option></select></label></div></section>{valid ? <section className="card calculator-result"><div className="eyebrow">GESCHÄTZTER TAGESBEDARF</div><strong>{Math.round(target).toLocaleString('de-DE')} kcal</strong><p>Grundumsatz ca. {Math.round(bmr).toLocaleString('de-DE')} kcal · Gesamtbedarf ca. {Math.round(tdee).toLocaleString('de-DE')} kcal</p><div className="calculator-macros"><div><b>{protein} g</b><span>Protein</span></div><div><b>{carbs} g</b><span>Kohlenhydrate</span></div><div><b>{fat} g</b><span>Fett</span></div></div>{sex==='other'&&<p className="source-note">Bei dieser Auswahl wird ein mittlerer Formelwert verwendet; der tatsächliche Bedarf kann abweichen.</p>}<button className="primary-button" onClick={()=>onApply({calorieGoal:target,proteinGoalG:protein,carbsGoalG:carbs,fatGoalG:fat,maintenanceCaloriesKcal:Math.round(tdee),weeklyDeficitGoalKcal:Math.max(0,Math.round((tdee-target)*7))})}>Diese Ziele übernehmen</button></section> : <section className="card"><p>Bitte gib gültige Werte ein. Diese Berechnung ist für Erwachsene ab 18 Jahren ausgelegt.</p></section>}<p className="disclaimer"><CircleHelp size={14}/> Keine Diätvorgaben: Bei Schwangerschaft, Erkrankungen, Essstörung oder Unsicherheit bitte den Bedarf mit qualifiziertem Fachpersonal besprechen. Bei niedrigem errechnetem Bedarf nicht eigenständig weiter reduzieren.</p></div>;
 }
 
-function SettingsPage({ profile, onSave, theme, onTheme, onExport, onImport, aiApiKey, onSaveAiApiKey, steps, healthSyncing, onSyncSteps }: { profile: Profile; onSave: (patch: Partial<Profile>) => Promise<void>; theme: ThemeMode; onTheme: (t: ThemeMode) => Promise<void>; onExport: () => Promise<void>; onImport: (file?: File) => Promise<void>; aiApiKey: string; onSaveAiApiKey: (key:string)=>Promise<void>; steps: DailyStepSummary | null; healthSyncing: boolean; onSyncSteps: () => void; }) {
+function SettingsPage({ profile, onSave, theme, onTheme, onExport, onImport, aiApiKey, onSaveAiApiKey, steps, healthSyncing, onSyncSteps, onOpenCalculator }: { profile: Profile; onSave: (patch: Partial<Profile>) => Promise<void>; theme: ThemeMode; onTheme: (t: ThemeMode) => Promise<void>; onExport: () => Promise<void>; onImport: (file?: File) => Promise<void>; aiApiKey: string; onSaveAiApiKey: (key:string)=>Promise<void>; steps: DailyStepSummary | null; healthSyncing: boolean; onSyncSteps: () => void; onOpenCalculator: () => void; }) {
   const [draft, setDraft] = useState(profile);
   const [editingGoals, setEditingGoals] = useState(false);
   const [editingAiKey, setEditingAiKey] = useState(false);
@@ -1730,10 +1764,11 @@ function SettingsPage({ profile, onSave, theme, onTheme, onExport, onImport, aiA
         <NumberSetting label="Protein" unit="g" value={draft.proteinGoalG} disabled={!editingGoals} onChange={v => update('proteinGoalG',''+v)}/>
         <NumberSetting label="Kohlenhydrate" unit="g" value={draft.carbsGoalG} disabled={!editingGoals} onChange={v => update('carbsGoalG',''+v)}/>
         <NumberSetting label="Fett" unit="g" value={draft.fatGoalG} disabled={!editingGoals} onChange={v => update('fatGoalG',''+v)}/>
-        <NumberSetting label="Wasserziel" unit="Flaschen" value={Math.round(draft.waterGoalMl/500)} disabled={!editingGoals} onChange={v => update('waterGoalMl',''+(v*500))}/>
+        <NumberSetting label="Wasserziel" unit="ml" value={draft.waterGoalMl} disabled={!editingGoals} onChange={v => update('waterGoalMl',''+v)}/>
       </div>
       {editingGoals ? <div className="settings-edit-actions"><button className="primary-button save-settings" onClick={() => void saveGoals()}><Check size={16}/> Änderungen speichern</button><button className="secondary-button" onClick={() => { setDraft(profile); setEditingGoals(false); setGoalMessage(''); }}>Abbrechen</button></div> : <button className="secondary-button settings-edit-button" onClick={() => { setDraft(profile); setGoalMessage(''); setEditingGoals(true); }}>Bearbeiten</button>}
       {goalMessage && <p className="auth-message" role="status">{goalMessage}</p>}
+      <button type="button" className="text-action settings-calculator-link" onClick={onOpenCalculator}>Kalorienbedarf und Makros berechnen <ChevronRight size={15}/></button>
     </section>
     <section className="card health-connect-card">
       <CardHeader title="Schritte synchronisieren" eyebrow="GESUNDHEITSDATEN"/>
@@ -1762,8 +1797,7 @@ function MoreHub({ onNavigate }: { onNavigate: (page: Page) => void }) {
     ]},
     { title: 'Ernährung', items: [
       { page: 'recipes', title: 'Rezeptideen', description: 'Neue Ideen passend zu deinen Zielen', icon: ChefHat },
-      { page: 'foods', title: 'Lebensmittel', description: 'Suchen, scannen und Favoriten verwalten', icon: Search },
-      { page: 'calculator', title: 'Kalorienbedarf', description: 'Tagesziel und Makros berechnen', icon: Activity },
+      { page: 'foods', title: 'Tracking & Lebensmittel', description: 'Mahlzeiten erfassen, Produkte suchen und Favoriten verwalten', icon: Utensils },
     ]},
     { title: 'Aktivität & Motivation', items: [
       { page: 'training', title: 'Trainingsplan', description: 'Einheiten planen und protokollieren', icon: Dumbbell },
