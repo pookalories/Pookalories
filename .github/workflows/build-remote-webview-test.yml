@@ -1,0 +1,131 @@
+name: Build Pookalories Remote WebView Test APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/build-remote-webview-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pookalories-remote-webview-test
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout current main source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install current app dependencies
+        working-directory: pookalories-app
+        run: npm install --no-audit --no-fund
+
+      - name: Run app tests
+        working-directory: pookalories-app
+        run: npm run test:meal-parser
+
+      - name: Configure remote website as the Android WebView source
+        working-directory: pookalories-app
+        run: |
+          node --input-type=module - <<'NODE'
+          import fs from 'node:fs';
+          const path = 'capacitor.config.ts';
+          let config = fs.readFileSync(path, 'utf8');
+          config = config
+            .replaceAll("de.pookalories.app", "de.pookalories.webtest")
+            .replace("appName: 'Pookalories'", "appName: 'Pookalories Web Test'")
+            .replace("server: { androidScheme: 'https' },", "server: { androidScheme: 'https', url: 'https://pookalories.github.io/Pookalories/' },");
+          if (!config.includes("url: 'https://pookalories.github.io/Pookalories/'")) {
+            throw new Error('Remote WebView URL was not configured');
+          }
+          fs.writeFileSync(path, config);
+          console.log('Test APK will load the live Pookalories website directly.');
+          NODE
+
+      - name: Generate Android project and launcher icons
+        working-directory: pookalories-app
+        run: |
+          npx cap add android
+          npx capacitor-assets generate --android --iconBackgroundColor '#8B5CE6' --iconBackgroundColorDark '#6331B5' --splashBackgroundColor '#F7F1FF' --splashBackgroundColorDark '#211A30'
+          npx cap sync android
+
+      - name: Register Android Google OAuth callback
+        working-directory: pookalories-app
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          path = Path('android/app/src/main/AndroidManifest.xml')
+          ET.register_namespace('android', 'http://schemas.android.com/apk/res/android')
+          android = '{http://schemas.android.com/apk/res/android}'
+          tree = ET.parse(path)
+          root = tree.getroot()
+          launcher = None
+          for activity in root.iter('activity'):
+              for intent_filter in activity.findall('intent-filter'):
+                  actions = [item.get(android + 'name') for item in intent_filter.findall('action')]
+                  categories = [item.get(android + 'name') for item in intent_filter.findall('category')]
+                  if 'android.intent.action.MAIN' in actions and 'android.intent.category.LAUNCHER' in categories:
+                      launcher = activity
+                      break
+              if launcher is not None:
+                  break
+          if launcher is None:
+              raise SystemExit('Capacitor launcher activity not found')
+          exists = any(
+              data.get(android + 'scheme') == 'pookalories'
+              and data.get(android + 'host') == 'auth'
+              and data.get(android + 'path') == '/callback'
+              for filt in launcher.findall('intent-filter')
+              for data in filt.findall('data')
+          )
+          if not exists:
+              filt = ET.SubElement(launcher, 'intent-filter')
+              ET.SubElement(filt, 'action', {android + 'name': 'android.intent.action.VIEW'})
+              ET.SubElement(filt, 'category', {android + 'name': 'android.intent.category.DEFAULT'})
+              ET.SubElement(filt, 'category', {android + 'name': 'android.intent.category.BROWSABLE'})
+              ET.SubElement(filt, 'data', {
+                  android + 'scheme': 'pookalories',
+                  android + 'host': 'auth',
+                  android + 'path': '/callback',
+              })
+          tree.write(path, encoding='utf-8', xml_declaration=True)
+          print('Registered pookalories://auth/callback')
+          PY
+
+      - name: Set Android minimum SDK required by Health Connect
+        working-directory: pookalories-app/android
+        run: |
+          sed -E -i '/minSdkVersion/s/[0-9]+/26/' variables.gradle
+          grep -Eq 'minSdkVersion[[:space:]]*=[[:space:]]*26' variables.gradle || { echo "Could not set minSdkVersion to 26"; cat variables.gradle; exit 1; }
+
+      - name: Assemble debug APK
+        working-directory: pookalories-app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Upload remote WebView test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Pookalories-Remote-WebView-Test-APK
+          path: pookalories-app/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
