@@ -1,18 +1,13 @@
-name: Build current Pookalories Android APK
+name: Build Pookalories Remote WebView APK
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "pookalories-app/**"
-      - ".github/workflows/build-android-apk.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: pookalories-android-apk
+  group: pookalories-remote-webview-apk
   cancel-in-progress: false
 
 jobs:
@@ -42,30 +37,32 @@ jobs:
         working-directory: pookalories-app
         run: npm run test:meal-parser
 
-      - name: Generate existing Pookie PWA assets
+      - name: Configure production remote WebView
         working-directory: pookalories-app
         run: |
-          set -euo pipefail
-          npx capacitor-assets generate --pwa --iconBackgroundColor '#8B5CE6' --iconBackgroundColorDark '#6331B5' --splashBackgroundColor '#F7F1FF' --splashBackgroundColorDark '#211A30'
           node --input-type=module - <<'NODE'
           import fs from 'node:fs';
-          import path from 'node:path';
-          const manifestPath = 'public/manifest.webmanifest';
-          const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-          manifest.icons = (manifest.icons || []).map(icon => ({
-            ...icon,
-            src: 'assets/icons/' + path.basename(icon.src),
-            type: 'image/webp'
-          }));
-          fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\\n');
-          console.log('PWA icon URLs normalized');
+          const path = 'capacitor.config.ts';
+          let config = fs.readFileSync(path, 'utf8');
+          config = config
+            .replaceAll("de.pookalories.app", "de.pookalories.remote")
+            .replace("server: { androidScheme: 'https' },", "server: { androidScheme: 'https', url: 'https://pookalories.github.io/Pookalories/' },");
+          if (!config.includes("url: 'https://pookalories.github.io/Pookalories/'") ||
+              !config.includes("de.pookalories.remote")) {
+            throw new Error('Production remote WebView config validation failed');
+          }
+          fs.writeFileSync(path, config);
+          console.log('Production APK will load the live Pookalories website.');
           NODE
 
-      - name: Build web app
+      - name: Build and validate web app
         working-directory: pookalories-app
-        run: npm run build
+        run: |
+          npm run build
+          test -s dist/index.html
+          grep -q 'https://pookalories.github.io/Pookalories/' capacitor.config.ts
 
-      - name: Generate Android project and Pookie launcher icons
+      - name: Generate Android project and Pookalories launcher icons
         working-directory: pookalories-app
         run: |
           npx cap add android
@@ -129,12 +126,12 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon assembleDebug
 
-      - name: Upload installable APK
+      - name: Upload installable remote WebView APK
         uses: actions/upload-artifact@v4
         with:
-          name: Pookalories-Android-current-main
+          name: Pookalories-Remote-WebView-Production
           path: pookalories-app/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
 
-# Re-trigger APK build for the current main source.
+# Manual-only native build. Normal web changes deploy through GitHub Pages without rebuilding the APK.
