@@ -1223,7 +1223,7 @@ function App() {
     <nav className="mobile-nav" data-pookalories-tour="navigation-mobile">
       <button className={page === 'dashboard' ? 'active' : ''} onClick={() => setPage('dashboard')}><House size={19}/><span>Home</span></button>
       <button className={page === 'diary' ? 'active' : ''} onClick={() => { setMealComposerOpen(false); setPage('diary'); }}><BookOpen size={19}/><span>Tagebuch</span></button>
-      <button type="button" className="mobile-quick-toggle quick-launcher-toggle" data-pookalories-tour="quick-add" aria-label={quickActionsOpen ? 'Schnellaktionen schließen' : 'Schnellaktionen öffnen'} aria-expanded={quickActionsOpen} onClick={() => { if (mealComposerOpen && mealComposerMode === 'choose') { setMealComposerOpen(false); return; } setQuickActionsOpen(value => !value); }}>{<Plus size={24}/>}</button>
+      <button type="button" className="mobile-quick-toggle quick-launcher-toggle" data-pookalories-tour="quick-add" aria-label={quickActionsOpen ? 'Schnellaktionen schließen' : 'Schnellaktionen öffnen'} aria-expanded={quickActionsOpen} onClick={() => { if (mealComposerOpen && mealComposerMode === 'choose') { setMealComposerOpen(false); return; } setQuickActionsOpen(value => !value); }}><Plus size={24}/><span className="mobile-quick-label">Hinzufügen</span></button>
       <button className={page === 'weekly' ? 'active' : ''} onClick={() => setPage('weekly')}><CalendarRange size={19}/><span>Woche</span></button>
       <button className={page === 'more' || !['dashboard','diary','weekly'].includes(page) ? 'active' : ''} onClick={() => setPage('more')}><Ellipsis size={19}/><span>Mehr</span></button>
     </nav>
@@ -1299,6 +1299,14 @@ function Dashboard({ profile, totals, entries, workouts, water, waterBottles, st
     <div className="dashboard-left">
       <section className="card calorie-card" data-pookalories-tour="calories"><div className="calorie-layout"><div className="calorie-ring"><svg viewBox="0 0 160 160"><circle className="ring-track" cx="80" cy="80" r="70"/><circle className="ring-value" cx="80" cy="80" r="70" style={{ strokeDashoffset: 440 - 440 * percent / 100 }}/></svg><div className="ring-center"><strong>{fmt(remaining)}</strong><span>kcal übrig</span></div></div><div className="calorie-copy"><div className="eyebrow">DEIN TAGESZIEL</div><h2>Du bist auf deinem Weg.</h2><p>Jeder kleine Schritt zählt. Bleib dran!</p><div className="stats-row"><Stat value={fmt(totals.kcal)} label="Gegessen"/><Stat value={fmt(workoutKcal)} label="Aktivität · kcal"/><Stat value={fmt(profile.calorieGoal)} label="Tagesziel"/></div></div></div></section>
       <section className="card"><CardHeader title="Deine Makros" eyebrow="HEUTE"/><div className="macro-grid">{macros.map(m => <div className="macro-card" key={m.name}><span className="macro-label"><i style={{ background: m.color }}/> {m.name}</span><b>{fmt(m.value)} g</b><small>Ziel: {fmt(m.goal)} g</small><div className="progress-track"><div className="progress-fill" style={{ width: `${Math.min(100, m.value / Math.max(m.goal, 1) * 100)}%`, background: m.color }}/></div></div>)}</div></section>
+      <section className="card dashboard-start-here">
+        <div className="dashboard-start-heading"><span className="eyebrow">DEIN NÄCHSTER SCHRITT</span><h2>Was möchtest du machen?</h2><p>Wähle einfach aus – Pookalories kümmert sich um den Rest.</p></div>
+        <div className="dashboard-start-actions">
+          <button type="button" onClick={onQuickAdd}><span className="dashboard-start-icon"><Utensils size={18}/></span><span><b>Essen eintragen</b><small>Beschreiben oder suchen</small></span><ChevronRight size={17}/></button>
+          <button type="button" onClick={onOpenWaterMenu}><span className="dashboard-start-icon"><Droplets size={18}/></span><span><b>Wasser hinzufügen</b><small>Dose, Glas oder Flasche</small></span><ChevronRight size={17}/></button>
+          <button type="button" onClick={() => onNavigate('training')}><span className="dashboard-start-icon"><Dumbbell size={18}/></span><span><b>Training öffnen</b><small>Planen oder eintragen</small></span><ChevronRight size={17}/></button>
+        </div>
+      </section>
     </div>
     <div className="dashboard-right">
       <section className="card water-card-compact"><div className="water-compact-line"><div><b>{waterBottles}</b><span>{waterBottles === 1 ? 'Flasche' : 'Flaschen'} getrunken</span><small>Ziel: {Math.max(1,Math.round(profile.waterGoalMl/500))} Flaschen</small></div><button type="button" className="bottle-add-button" onClick={onOpenWaterMenu}><Droplets size={16}/> Hinzufügen</button></div><div className="water-progress"><div style={{ width: `${Math.min(100, water/profile.waterGoalMl*100)}%` }}/></div></section>
