@@ -1394,8 +1394,38 @@ function DiaryPage({ selectedDate, recentEntryId, entries, totals, onDelete, onU
   estimate: MealEstimate | null; onAnalyze: () => void; analyzing: boolean; aiMessage: string; onUpdateComponent: (id: string, grams: number) => void; onSaveEstimatedMeal: () => void;
   suggestions: Record<string, MealSuggestionLookup>; onSearchUnknown: (term: string) => void; onUseSuggestion: (term: string, food: FoodProduct) => void;
 }) {
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editDraft, setEditDraft] = useState({ foodName: '', grams: '', kcal: '' });
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [editError, setEditError] = useState('');
+
+  function beginEdit(entry: DiaryEntry) {
+    setEditingId(entry.id);
+    setEditDraft({ foodName: entry.foodName, grams: String(entry.grams), kcal: String(entry.kcal) });
+    setEditError('');
+  }
+
+  async function saveEdit(id: string) {
+    const grams = Number(editDraft.grams);
+    const kcal = Number(editDraft.kcal);
+    if (!editDraft.foodName.trim() || !Number.isFinite(grams) || grams <= 0 || grams > 3000 || !Number.isFinite(kcal) || kcal < 0) {
+      setEditError('Bitte prüfe Name, Menge und Kalorien. Die Menge muss zwischen 1 und 3000 g liegen.');
+      return;
+    }
+    setSavingEdit(true);
+    setEditError('');
+    try {
+      await onUpdateEntry(id, { foodName: editDraft.foodName, grams, kcal });
+      setEditingId(null);
+    } catch (error) {
+      setEditError(error instanceof Error ? error.message : 'Der Eintrag konnte nicht gespeichert werden.');
+    } finally {
+      setSavingEdit(false);
+    }
+  }
+
   return <div className="page-content">
-    <p className="page-intro" data-pookalories-tour="diary-intro">Dein Tagesrückblick für {dayLabel(selectedDate)}. Du kannst Mahlzeiten auch nachträglich ergänzen.</p>
+    <p className="page-intro" data-pookalories-tour="diary-intro">Dein Tagesrückblick für {dayLabel(selectedDate)}. Du kannst Mahlzeiten auch nachträglich ergänzen und bearbeiten.</p>
     {showMealComposer && mealComposerMode === 'describe' && <section className="card meal-estimator-card meal-chat-card">
       <div className="meal-chat-topline"><div><span className="eyebrow">POOKIE · KI-PARSER</span><h2>Mahlzeit tracken</h2></div><label className="meal-type-select meal-type-select-compact"><span>Mahlzeit</span><select value={meal} onChange={e => setMeal(e.target.value as MealType)}>{mealTypes.map(type => <option key={type}>{type}</option>)}</select></label></div>
       <div className="meal-chat-thread">
@@ -1414,7 +1444,34 @@ function DiaryPage({ selectedDate, recentEntryId, entries, totals, onDelete, onU
       {estimate && <MealEstimatePreview estimate={estimate} onUpdateComponent={onUpdateComponent} onSave={onSaveEstimatedMeal} suggestions={suggestions} onSearchUnknown={onSearchUnknown} onUseSuggestion={onUseSuggestion}/>}
       <p className="source-note">Lebensmittelwerte sind generische Durchschnittswerte, keine konkreten Markenprodukte. Die Schätzsicherheit basiert auf Erkennung und Portionsannahmen.</p>
     </section>}
-    <section className="card"><CardHeader title="Mahlzeiten nach Tageszeit" eyebrow={`${entries.length} EINTRÄGE · ${fmt(totals.kcal)} KCAL`}/>{entries.length ? <div className="diary-meal-groups">{mealTypes.map((type,index)=>{const items=entries.filter(entry=>entry.meal===type);return <section className="diary-meal-group" key={type}><div className="diary-meal-group-heading"><b>{['Frühstück','Mittagessen','Abendessen','Snacks'][index]}</b><span>{items.length} {items.length===1?'Eintrag':'Einträge'} · {fmt(items.reduce((sum,item)=>sum+item.kcal,0))} kcal</span></div>{items.length?items.map(e=><div className={`diary-item diary-item-rich ${recentEntryId===e.id?'just-added':''}`} key={e.id}><div className="meal-icon"><Utensils size={17}/></div><div className="diary-info"><b>{e.foodName}</b><span>{fmt(e.grams)} g gesamt · {fmt(e.proteinG)} g Protein</span>{e.components?.length?<small className="component-summary">{e.components.map(c=>`${c.foodName} ${fmt(c.grams)} g`).join(' · ')}</small>:null}{e.confidencePercent!=null&&<small className="confidence-inline">{e.confidenceKind==='portion-estimate'?'Schätzsicherheit':'Datenqualität'}: {e.confidencePercent}%</small>}</div><strong>{fmt(e.kcal)} kcal</strong><label className="diary-move-select"><span className="sr-only">Tagesabschnitt ändern</span><select aria-label={`${e.foodName} in anderen Tagesabschnitt verschieben`} value={e.meal} onChange={event => onMoveMeal(e.id, event.target.value as MealType)}>{mealTypes.map(type => <option key={type} value={type}>{type}</option>)}</select></label><button className="icon-quiet" aria-label={`${e.foodName} entfernen`} onClick={()=>onDelete(e.id)}><Trash2 size={16}/></button></div>):<p className="diary-meal-empty">Noch keine Einträge.</p>}</section>})}</div>:<EmptyState title="Für diesen Tag gibt es noch keine Einträge" text="Du kannst ein Essen von gestern oder einem anderen ausgewählten Tag nachtragen."/>}<button className="outline-action" onClick={onAdd}><Plus size={16}/> Einzelnes Lebensmittel suchen</button></section>
+    <section className="card">
+      <CardHeader title="Mahlzeiten nach Tageszeit" eyebrow={\`${entries.length} EINTRÄGE · ${fmt(totals.kcal)} KCAL\`}/>
+      {entries.length ? <div className="diary-meal-groups">{mealTypes.map((type,index)=>{const items=entries.filter(entry=>entry.meal===type);return <section className="diary-meal-group" key={type}>
+        <div className="diary-meal-group-heading"><b>{['Frühstück','Mittagessen','Abendessen','Snacks'][index]}</b><span>{items.length} {items.length===1?'Eintrag':'Einträge'} · {fmt(items.reduce((sum,item)=>sum+item.kcal,0))} kcal</span></div>
+        {items.length ? items.map(entry => <div className={\`diary-item diary-item-rich ${recentEntryId===entry.id?'just-added':''} ${editingId===entry.id?'is-editing':''}\`} key={entry.id}>
+          {editingId === entry.id ? <div className="diary-edit-form">
+            <label>Lebensmittel<input aria-label="Lebensmittelname bearbeiten" value={editDraft.foodName} onChange={event => setEditDraft(current => ({ ...current, foodName: event.target.value }))} disabled={savingEdit}/></label>
+            <div className="diary-edit-numbers">
+              <label>Menge (g)<input aria-label="Menge in Gramm bearbeiten" type="number" min="1" max="3000" value={editDraft.grams} onChange={event => setEditDraft(current => ({ ...current, grams: event.target.value }))} disabled={savingEdit}/></label>
+              <label>Kalorien (kcal)<input aria-label="Kalorien bearbeiten" type="number" min="0" step="1" value={editDraft.kcal} onChange={event => setEditDraft(current => ({ ...current, kcal: event.target.value }))} disabled={savingEdit}/></label>
+            </div>
+            {editError && <p className="inline-error" role="alert">{editError}</p>}
+            <div className="diary-edit-actions">
+              <button type="button" className="primary-button" onClick={() => void saveEdit(entry.id)} disabled={savingEdit}><Check size={15}/>{savingEdit ? 'Speichert …' : 'Speichern'}</button>
+              <button type="button" className="secondary-button" onClick={() => { setEditingId(null); setEditError(''); }} disabled={savingEdit}>Abbrechen</button>
+            </div>
+          </div> : <>
+            <div className="meal-icon"><Utensils size={17}/></div>
+            <div className="diary-info"><b>{entry.foodName}</b><span>{fmt(entry.grams)} g gesamt · {fmt(entry.proteinG)} g Protein</span>{entry.components?.length?<small className="component-summary">{entry.components.map(component=>\`${component.foodName} ${fmt(component.grams)} g\`).join(' · ')}</small>:null}{entry.confidencePercent!=null&&<small className="confidence-inline">{entry.confidenceKind==='portion-estimate'?'Schätzsicherheit':'Datenqualität'}: {entry.confidencePercent}%</small>}</div>
+            <strong>{fmt(entry.kcal)} kcal</strong>
+            <label className="diary-move-select"><span className="sr-only">Tagesabschnitt ändern</span><select aria-label={\`${entry.foodName} in anderen Tagesabschnitt verschieben\`} value={entry.meal} onChange={event => onMoveMeal(entry.id, event.target.value as MealType)}>{mealTypes.map(type => <option key={type} value={type}>{type}</option>)}</select></label>
+            <button type="button" className="icon-quiet" aria-label={\`${entry.foodName} bearbeiten\`} title="Eintrag bearbeiten" onClick={() => beginEdit(entry)}><Edit3 size={16}/></button>
+            <button type="button" className="icon-quiet" aria-label={\`${entry.foodName} entfernen\`} title="Eintrag entfernen" onClick={()=>onDelete(entry.id)}><Trash2 size={16}/></button>
+          </>}
+        </div>) : <p className="diary-meal-empty">Noch keine Einträge.</p>}
+      </section>})}</div> : <EmptyState title="Für diesen Tag gibt es noch keine Einträge" text="Du kannst ein Essen von gestern oder einem anderen ausgewählten Tag nachtragen."/>}
+      <button className="outline-action" onClick={onAdd}><Plus size={16}/> Einzelnes Lebensmittel suchen</button>
+    </section>
   </div>;
 }
 
