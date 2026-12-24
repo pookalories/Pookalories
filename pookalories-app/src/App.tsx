@@ -1445,10 +1445,10 @@ function DiaryPage({ selectedDate, recentEntryId, entries, totals, onDelete, onU
       <p className="source-note">Lebensmittelwerte sind generische Durchschnittswerte, keine konkreten Markenprodukte. Die Schätzsicherheit basiert auf Erkennung und Portionsannahmen.</p>
     </section>}
     <section className="card">
-      <CardHeader title="Mahlzeiten nach Tageszeit" eyebrow={\`${entries.length} EINTRÄGE · ${fmt(totals.kcal)} KCAL\`}/>
+      <CardHeader title="Mahlzeiten nach Tageszeit" eyebrow={`${entries.length} EINTRÄGE · ${fmt(totals.kcal)} KCAL`}/>
       {entries.length ? <div className="diary-meal-groups">{mealTypes.map((type,index)=>{const items=entries.filter(entry=>entry.meal===type);return <section className="diary-meal-group" key={type}>
         <div className="diary-meal-group-heading"><b>{['Frühstück','Mittagessen','Abendessen','Snacks'][index]}</b><span>{items.length} {items.length===1?'Eintrag':'Einträge'} · {fmt(items.reduce((sum,item)=>sum+item.kcal,0))} kcal</span></div>
-        {items.length ? items.map(entry => <div className={\`diary-item diary-item-rich ${recentEntryId===entry.id?'just-added':''} ${editingId===entry.id?'is-editing':''}\`} key={entry.id}>
+        {items.length ? items.map(entry => <div className={`diary-item diary-item-rich ${recentEntryId===entry.id?'just-added':''} ${editingId===entry.id?'is-editing':''}`} key={entry.id}>
           {editingId === entry.id ? <div className="diary-edit-form">
             <label>Lebensmittel<input aria-label="Lebensmittelname bearbeiten" value={editDraft.foodName} onChange={event => setEditDraft(current => ({ ...current, foodName: event.target.value }))} disabled={savingEdit}/></label>
             <div className="diary-edit-numbers">
@@ -1462,11 +1462,11 @@ function DiaryPage({ selectedDate, recentEntryId, entries, totals, onDelete, onU
             </div>
           </div> : <>
             <div className="meal-icon"><Utensils size={17}/></div>
-            <div className="diary-info"><b>{entry.foodName}</b><span>{fmt(entry.grams)} g gesamt · {fmt(entry.proteinG)} g Protein</span>{entry.components?.length?<small className="component-summary">{entry.components.map(component=>\`${component.foodName} ${fmt(component.grams)} g\`).join(' · ')}</small>:null}{entry.confidencePercent!=null&&<small className="confidence-inline">{entry.confidenceKind==='portion-estimate'?'Schätzsicherheit':'Datenqualität'}: {entry.confidencePercent}%</small>}</div>
+            <div className="diary-info"><b>{entry.foodName}</b><span>{fmt(entry.grams)} g gesamt · {fmt(entry.proteinG)} g Protein</span>{entry.components?.length?<small className="component-summary">{entry.components.map(component=>`${component.foodName} ${fmt(component.grams)} g`).join(' · ')}</small>:null}{entry.confidencePercent!=null&&<small className="confidence-inline">{entry.confidenceKind==='portion-estimate'?'Schätzsicherheit':'Datenqualität'}: {entry.confidencePercent}%</small>}</div>
             <strong>{fmt(entry.kcal)} kcal</strong>
-            <label className="diary-move-select"><span className="sr-only">Tagesabschnitt ändern</span><select aria-label={\`${entry.foodName} in anderen Tagesabschnitt verschieben\`} value={entry.meal} onChange={event => onMoveMeal(entry.id, event.target.value as MealType)}>{mealTypes.map(type => <option key={type} value={type}>{type}</option>)}</select></label>
-            <button type="button" className="icon-quiet" aria-label={\`${entry.foodName} bearbeiten\`} title="Eintrag bearbeiten" onClick={() => beginEdit(entry)}><Edit3 size={16}/></button>
-            <button type="button" className="icon-quiet" aria-label={\`${entry.foodName} entfernen\`} title="Eintrag entfernen" onClick={()=>onDelete(entry.id)}><Trash2 size={16}/></button>
+            <label className="diary-move-select"><span className="sr-only">Tagesabschnitt ändern</span><select aria-label={`${entry.foodName} in anderen Tagesabschnitt verschieben`} value={entry.meal} onChange={event => onMoveMeal(entry.id, event.target.value as MealType)}>{mealTypes.map(type => <option key={type} value={type}>{type}</option>)}</select></label>
+            <button type="button" className="icon-quiet" aria-label={`${entry.foodName} bearbeiten`} title="Eintrag bearbeiten" onClick={() => beginEdit(entry)}><Edit3 size={16}/></button>
+            <button type="button" className="icon-quiet" aria-label={`${entry.foodName} entfernen`} title="Eintrag entfernen" onClick={()=>onDelete(entry.id)}><Trash2 size={16}/></button>
           </>}
         </div>) : <p className="diary-meal-empty">Noch keine Einträge.</p>}
       </section>})}</div> : <EmptyState title="Für diesen Tag gibt es noch keine Einträge" text="Du kannst ein Essen von gestern oder einem anderen ausgewählten Tag nachtragen."/>}
