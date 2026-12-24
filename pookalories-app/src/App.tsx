@@ -1316,7 +1316,25 @@ function PhotoMealAnalysisPage({ preview, analyzing, message, estimate, onSelect
 function Dashboard({ profile, selectedDate, totals, entries, waterEntries, workouts, water, steps, onNavigate, onOpenWaterMenu, onQuickAdd, onOpenMeal }: { 
   profile: Profile; selectedDate: string; totals: DailyTotals; entries: DiaryEntry[]; waterEntries: WaterEntry[]; workouts: WorkoutSession[]; water: number; steps: DailyStepSummary | null; onNavigate: (p: Page) => void; onOpenWaterMenu: () => void; onQuickAdd: () => void; onOpenMeal: (meal: MealType) => void;
 }) {
-  const remaining = profile.calorieGoal - totals.kcal; const percent = Math.min(100, totals.kcal / Math.max(1, profile.calorieGoal) * 100);
+  const [priorEntries, setPriorEntries] = useState<DiaryEntry[]>([]);
+  useEffect(() => {
+    let active = true;
+    if (!profile.calorieCarryoverEnabled) { setPriorEntries([]); return () => { active = false; }; }
+    const firstDate = shiftDate(selectedDate, -7);
+    void db.diaryEntries.where('date').between(firstDate, selectedDate, true, false).toArray().then(rows => {
+      if (active) setPriorEntries(rows);
+    }).catch(() => { if (active) setPriorEntries([]); });
+    return () => { active = false; };
+  }, [profile.calorieCarryoverEnabled, selectedDate]);
+  const priorBalance = useMemo(() => {
+    const byDate = new Map<string, number>();
+    for (const entry of priorEntries) byDate.set(entry.date, (byDate.get(entry.date) ?? 0) + entry.kcal);
+    const raw = [...byDate.values()].reduce((sum, intake) => sum + intake - profile.calorieGoal, 0);
+    return Math.max(-500, Math.min(500, raw));
+  }, [priorEntries, profile.calorieGoal]);
+  const appliedCarryover = profile.calorieCarryoverEnabled ? Math.max(-250, Math.min(250, -priorBalance)) : 0;
+  const adjustedGoal = Math.max(500, profile.calorieGoal + appliedCarryover);
+  const remaining = adjustedGoal - totals.kcal; const percent = Math.min(100, totals.kcal / Math.max(1, adjustedGoal) * 100);
   const workoutKcal = workouts.reduce((sum, item) => sum + item.activeKcal, 0);
   const trackingEvents = [
     ...entries.map(entry => ({ id: entry.id, time: entry.createdAt, label: entry.foodName, detail: `${fmt(entry.grams)} g`, value: `${fmt(entry.kcal)} kcal`, icon: 'meal' as const })),
@@ -1331,7 +1349,7 @@ function Dashboard({ profile, selectedDate, totals, entries, waterEntries, worko
   ];
   return <div className="dashboard-grid dashboard-layout-balanced">
     <div className="dashboard-left">
-      <section className="card calorie-card" data-pookalories-tour="calories"><div className="calorie-layout"><div className="calorie-ring"><svg viewBox="0 0 160 160"><circle className="ring-track" cx="80" cy="80" r="70"/><circle className="ring-value" cx="80" cy="80" r="70" style={{ strokeDashoffset: 440 - 440 * percent / 100 }}/></svg><div className="ring-center"><strong>{fmt(remaining)}</strong><span>kcal übrig</span></div></div><div className="calorie-copy"><div className="eyebrow">DEIN TAGESZIEL</div><h2>Du bist auf deinem Weg.</h2><p>Jeder kleine Schritt zählt. Bleib dran!</p><div className="stats-row"><Stat value={fmt(totals.kcal)} label="Gegessen"/><Stat value={fmt(workoutKcal)} label="Aktivität · kcal"/><Stat value={fmt(profile.calorieGoal)} label="Tagesziel"/></div></div></div></section>
+      <section className="card calorie-card" data-pookalories-tour="calories"><div className="calorie-layout"><div className="calorie-ring"><svg viewBox="0 0 160 160"><circle className="ring-track" cx="80" cy="80" r="70"/><circle className="ring-value" cx="80" cy="80" r="70" style={{ strokeDashoffset: 440 - 440 * percent / 100 }}/></svg><div className="ring-center"><strong>{fmt(remaining)}</strong><span>kcal übrig</span></div></div><div className="calorie-copy"><div className="eyebrow">DEIN TAGESZIEL</div><h2>Du bist auf deinem Weg.</h2><p>Jeder kleine Schritt zählt. Bleib dran!</p><div className="stats-row"><Stat value={fmt(totals.kcal)} label="Gegessen"/><Stat value={fmt(workoutKcal)} label="Aktivität · kcal"/><Stat value={fmt(adjustedGoal)} label="Tagesziel"/></div></div></div>{profile.calorieCarryoverEnabled && <div className="carryover-summary"><span>{priorBalance > 0 ? `Übertrag: +${fmt(priorBalance)} kcal` : priorBalance < 0 ? `Guthaben: ${fmt(Math.abs(priorBalance))} kcal` : 'Kein Übertrag aus den letzten 7 Tagen'}</span><small>{appliedCarryover === 0 ? 'Dein Tagesziel bleibt unverändert.' : `Angepasstes Tagesziel: ${fmt(adjustedGoal)} kcal (${appliedCarryover > 0 ? '+' : ''}${fmt(appliedCarryover)} kcal).`}</small><small>Es zählen nur Tage mit erfassten Mahlzeiten. Der Übertrag ist auf ±500 kcal begrenzt; die tägliche Anpassung auf ±250 kcal.</small></div>}</section>
       <section className="card"><CardHeader title="Deine Makros" eyebrow="HEUTE"/><div className="macro-grid">{macros.map(m => <div className="macro-card" key={m.name}><span className="macro-label"><i style={{ background: m.color }}/> {m.name}</span><b>{fmt(m.value)} g</b><small>Ziel: {fmt(m.goal)} g</small><div className="progress-track"><div className="progress-fill" style={{ width: `${Math.min(100, m.value / Math.max(m.goal, 1) * 100)}%`, background: m.color }}/></div></div>)}</div></section>
     </div>
     <div className="dashboard-right">
@@ -1821,6 +1839,11 @@ function SettingsPage({ profile, onSave, theme, onTheme, onExport, onImport, aiA
       {editingGoals ? <div className="settings-edit-actions"><button className="primary-button save-settings" onClick={() => void saveGoals()}><Check size={16}/> Änderungen speichern</button><button className="secondary-button" onClick={() => { setDraft(profile); setEditingGoals(false); setGoalMessage(''); }}>Abbrechen</button></div> : <button className="secondary-button settings-edit-button" onClick={() => { setDraft(profile); setGoalMessage(''); setEditingGoals(true); }}>Bearbeiten</button>}
       {goalMessage && <p className="auth-message" role="status">{goalMessage}</p>}
       <button type="button" className="text-action settings-calculator-link" onClick={onOpenCalculator}>Kalorienbedarf und Makros berechnen <ChevronRight size={15}/></button>
+    </section>
+    <section className="card carryover-settings-card">
+      <CardHeader title="Kalorien vom Vortag übertragen" eyebrow="FLEXIBLES KALORIENKONTO"/>
+      <p className="settings-copy">Nicht genutzte Kalorien erhöhen dein Ziel an späteren Tagen; ein Überschuss kann es entsprechend verringern. Pookalories berücksichtigt dafür die letzten sieben protokollierten Tage.</p>
+      <label className="carryover-setting"><input type="checkbox" checked={Boolean(profile.calorieCarryoverEnabled)} onChange={event => { void onSave({ calorieCarryoverEnabled: event.target.checked }); }}/><span><b>Kalorienübertrag aktivieren</b><small>Maximal ±500 kcal Kontostand und höchstens ±250 kcal Anpassung pro Tag. Tage ohne Einträge werden nicht als 0 kcal gewertet.</small></span></label>
     </section>
     <section className="card health-connect-card">
       <CardHeader title="Schritte synchronisieren" eyebrow="GESUNDHEITSDATEN"/>
