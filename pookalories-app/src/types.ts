@@ -9,6 +9,7 @@ export interface Profile {
   calorieGoal: number;
   maintenanceCaloriesKcal?: number;
   weeklyDeficitGoalKcal?: number;
+  calorieCarryoverEnabled?: boolean;
   proteinGoalG: number;
   carbsGoalG: number;
   fatGoalG: number;
