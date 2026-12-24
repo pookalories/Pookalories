@@ -2256,10 +2256,10 @@ button{ -webkit-tap-highlight-color:transparent }
 @media(max-width:570px){
   .diary-item.diary-item-rich{
     display:grid!important;
-    grid-template-columns:38px minmax(0,1fr) auto!important;
+    grid-template-columns:38px minmax(0,1fr) auto auto!important;
     grid-template-areas:
-      "icon info calories"
-      "icon move remove"!important;
+      "icon info calories calories"
+      "icon move edit remove"!important;
     align-items:start!important;
     column-gap:10px!important;
     row-gap:8px!important;
@@ -2303,10 +2303,15 @@ button{ -webkit-tap-highlight-color:transparent }
     font-size:10px!important;
   }
   .diary-item.diary-item-rich>.icon-quiet{
-    grid-area:remove;
     justify-self:end;
     align-self:center;
+    min-width:32px;
+    min-height:34px;
+    display:grid;
+    place-items:center;
   }
+  .diary-item.diary-item-rich>.icon-quiet:nth-last-child(2){grid-area:edit}
+  .diary-item.diary-item-rich>.icon-quiet:last-child{grid-area:remove}
 }
 
 
