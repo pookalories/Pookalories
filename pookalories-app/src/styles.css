@@ -2658,3 +2658,7 @@ img,video,canvas,svg{max-width:100%}
 .diary-edit-actions{display:flex;flex-wrap:wrap;gap:8px}
 .diary-edit-actions .primary-button,.diary-edit-actions .secondary-button{min-height:38px}
 @media(max-width:420px){.diary-edit-numbers{grid-template-columns:1fr 1fr}.diary-edit-actions button{flex:1}}
+
+
+/* Calorie carryover */
+.carryover-summary{display:grid;gap:5px;margin-top:17px;padding:12px 14px;border:1px solid var(--line);border-radius:13px;background:var(--surface2);position:relative;z-index:1}.carryover-summary span{font-size:12px;font-weight:800;color:var(--text)}.carryover-summary small{font-size:10px;line-height:1.45;color:var(--muted)}.carryover-setting{display:flex;align-items:flex-start;gap:12px;padding:14px 0 2px;cursor:pointer}.carryover-setting input{width:19px;height:19px;margin:2px 0 0;accent-color:var(--purple);flex:0 0 auto}.carryover-setting span{display:grid;gap:5px}.carryover-setting b{font-size:13px}.carryover-setting small{font-size:11px;line-height:1.5;color:var(--muted)}
