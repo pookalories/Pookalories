@@ -1900,7 +1900,7 @@ function SettingsPage({ profile, onSave, theme, onTheme, onExport, onImport, aiA
   const update = (key: 'calorieGoal' | 'proteinGoalG' | 'carbsGoalG' | 'fatGoalG' | 'waterGoalMl', val: string) => setDraft(prev => ({ ...prev, [key]: Number(val) }));
   async function saveGoals() {
     try {
-      const calorieGoal = Math.max(500, Math.round(Number(draft.calorieGoal) || 0));
+      const calorieGoal = Math.max(0, Math.round(Number(draft.calorieGoal) || 0));
       const maintenance = Number(profile.maintenanceCaloriesKcal) || 0;
       await onSave({ calorieGoal, proteinGoalG: Math.max(0,Math.round(draft.proteinGoalG)), carbsGoalG: Math.max(0,Math.round(draft.carbsGoalG)), fatGoalG: Math.max(0,Math.round(draft.fatGoalG)), waterGoalMl: Math.max(250,Math.round(draft.waterGoalMl)), ...(maintenance > 0 ? { weeklyDeficitGoalKcal: Math.max(0, Math.round((maintenance - calorieGoal) * 7)) } : {}) });
       setEditingGoals(false); setGoalMessage('Deine Tagesziele wurden gespeichert.');
@@ -1926,6 +1926,7 @@ function SettingsPage({ profile, onSave, theme, onTheme, onExport, onImport, aiA
         <NumberSetting label="Fett" unit="g" value={draft.fatGoalG} disabled={!editingGoals} onChange={v => update('fatGoalG',''+v)}/>
         <NumberSetting label="Wasserziel" unit="ml" value={draft.waterGoalMl} disabled={!editingGoals} onChange={v => update('waterGoalMl',''+v)}/>
       </div>
+      {editingGoals && draft.calorieGoal > 0 && draft.calorieGoal < 1200 && <p className="source-note" role="status">Hinweis: Dieses Kalorienziel ist sehr niedrig und kann gesundheitliche Risiken mit sich bringen. Die App blockiert das Speichern nicht. 1.200 kcal sind keine allgemeingültige sichere Untergrenze.</p>}
       {editingGoals ? <div className="settings-edit-actions"><button className="primary-button save-settings" onClick={() => void saveGoals()}><Check size={16}/> Änderungen speichern</button><button className="secondary-button" onClick={() => { setDraft(profile); setEditingGoals(false); setGoalMessage(''); }}>Abbrechen</button></div> : <button className="secondary-button settings-edit-button" onClick={() => { setDraft(profile); setGoalMessage(''); setEditingGoals(true); }}>Bearbeiten</button>}
       {goalMessage && <p className="auth-message" role="status">{goalMessage}</p>}
       <button type="button" className="text-action settings-calculator-link" onClick={onOpenCalculator}>Kalorienbedarf und Makros berechnen <ChevronRight size={15}/></button>
