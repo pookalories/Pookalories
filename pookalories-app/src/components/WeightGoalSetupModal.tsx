@@ -9,11 +9,11 @@ type SetupValues = {
 export default function WeightGoalSetupModal({ initialWeight, initialValues, onSave, onClose }: {
   initialWeight?: number; initialValues?: Partial<SetupValues>; onSave: (values: SetupValues) => void; onClose?: () => void;
 }) {
-  const [age, setAge] = useState(String(initialValues?.ageYears ?? 30));
-  const [sex, setSex] = useState<SetupValues['sex']>(initialValues?.sex ?? 'female');
-  const [height, setHeight] = useState(String(initialValues?.heightCm ?? 170));
-  const [weight, setWeight] = useState(String(initialWeight ?? '70'));
-  const [activity, setActivity] = useState(String(initialValues?.activityFactor ?? 1.4));
+  const [age, setAge] = useState(initialValues?.ageYears != null ? String(initialValues.ageYears) : '');
+  const [sex, setSex] = useState<SetupValues['sex'] | ''>(initialValues?.sex ?? '');
+  const [height, setHeight] = useState(initialValues?.heightCm != null ? String(initialValues.heightCm) : '');
+  const [weight, setWeight] = useState(initialWeight != null && initialWeight > 0 ? String(initialWeight) : '');
+  const [activity, setActivity] = useState(initialValues?.activityFactor != null ? String(initialValues.activityFactor) : '');
   const [goalWeight, setGoalWeight] = useState(initialValues?.goalWeightKg ? String(initialValues.goalWeightKg) : '');
   const [mode, setMode] = useState<SetupValues['goalMode']>(initialValues?.goalMode ?? 'pace');
   const [rate, setRate] = useState(String(initialValues?.lossRateKgPerWeek ?? 0.4));
@@ -21,19 +21,19 @@ export default function WeightGoalSetupModal({ initialWeight, initialValues, onS
   const [error, setError] = useState('');
   const valid = useMemo(() => {
     const w=Number(weight), gw=Number(goalWeight), a=Number(age), h=Number(height);
-    return a>=18&&a<=100&&h>=130&&h<=230&&w>=35&&w<=300&&gw>=30&&gw<w&&Number.isFinite(Number(activity));
-  },[age,height,weight,goalWeight,activity]);
+    return Number.isFinite(a)&&a>=18&&a<=100&&sex!==''&&Number.isFinite(h)&&h>=130&&h<=230&&Number.isFinite(w)&&w>=35&&w<=300&&gw>=30&&gw<w&&[1.2,1.375,1.55,1.725,1.9].includes(Number(activity));
+  },[age,sex,height,weight,goalWeight,activity]);
   function submit() {
     if (!valid) { setError('Bitte prüfe deine Angaben. Das Zielgewicht muss unter deinem aktuellen Gewicht liegen.'); return; }
     if (mode==='date' && (!goalDate || goalDate <= new Date().toISOString().slice(0,10))) { setError('Bitte wähle ein zukünftiges Zieldatum.'); return; }
-    onSave({ageYears:Number(age),sex,heightCm:Number(height),weightKg:Number(weight),activityFactor:Number(activity),goalWeightKg:Number(goalWeight),goalMode:mode,lossRateKgPerWeek:Number(rate),goalDate});
+    onSave({ageYears:Number(age),sex:sex as SetupValues['sex'],heightCm:Number(height),weightKg:Number(weight),activityFactor:Number(activity),goalWeightKg:Number(goalWeight),goalMode:mode,lossRateKgPerWeek:Number(rate),goalDate});
   }
   return <div className="modal-backdrop weight-goal-backdrop" role="presentation"><section className="weight-goal-modal" role="dialog" aria-modal="true" aria-labelledby="weight-goal-title">
     <div className="weight-goal-heading"><span className="weight-goal-icon"><Target size={21}/></span><div><div className="eyebrow">DEIN PERSÖNLICHER FAHRPLAN</div><h2 id="weight-goal-title">{initialValues?.goalWeightKg ? 'Dein Abnehmziel bearbeiten' : 'Dein Abnehmziel einrichten'}</h2></div>{onClose&&<button className="modal-close" onClick={onClose} aria-label="Schließen"><X size={18}/></button>}</div>
     <p>Mit deinen Angaben berechnet Pookalories deinen geschätzten Energiebedarf und passt ihn im Verlauf an dein Gewicht an.</p>
     <div className="weight-goal-fields">
       <label>Alter<input type="number" min="18" max="100" value={age} onChange={e=>setAge(e.target.value)}/></label>
-      <label>Geschlecht für Formel<select value={sex} onChange={e=>setSex(e.target.value as SetupValues['sex'])}><option value="female">Weiblich</option><option value="male">Männlich</option><option value="other">Divers / keine Angabe</option></select></label>
+      <label>Geschlecht für Formel<select value={sex} onChange={e=>setSex(e.target.value as SetupValues['sex'])}><option value="">Bitte auswählen</option><option value="female">Weiblich</option><option value="male">Männlich</option><option value="other">Divers / keine Angabe</option></select></label>
       <label>Größe (cm)<input type="number" min="130" max="230" value={height} onChange={e=>setHeight(e.target.value)}/></label>
       <label>Aktuelles Gewicht (kg)<input type="number" min="35" max="300" step="0.1" value={weight} onChange={e=>setWeight(e.target.value)}/></label>
       <label className="weight-goal-wide">Aktivität<select value={activity} onChange={e=>setActivity(e.target.value)}><option value="1.2">Wenig Bewegung</option><option value="1.375">Leicht aktiv (1–3 Tage/Woche)</option><option value="1.55">Mäßig aktiv (3–5 Tage/Woche)</option><option value="1.725">Sehr aktiv (6–7 Tage/Woche)</option><option value="1.9">Extrem aktiv</option></select></label>
