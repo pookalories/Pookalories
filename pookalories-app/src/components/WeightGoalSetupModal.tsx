@@ -22,11 +22,11 @@ export default function WeightGoalSetupModal({ initialWeight, initialValues, onS
   const valid = useMemo(() => {
     const w=Number(weight), gw=Number(goalWeight), a=Number(age), h=Number(height);
     return Number.isFinite(a)&&a>=18&&a<=100&&sex!==''&&Number.isFinite(h)&&h>=130&&h<=230&&Number.isFinite(w)&&w>=35&&w<=300&&gw>=30&&gw<w&&[1.2,1.375,1.55,1.725,1.9].includes(Number(activity));
-  },[age,height,weight,goalWeight,activity]);
+  },[age,sex,height,weight,goalWeight,activity]);
   function submit() {
     if (!valid) { setError('Bitte prüfe deine Angaben. Das Zielgewicht muss unter deinem aktuellen Gewicht liegen.'); return; }
     if (mode==='date' && (!goalDate || goalDate <= new Date().toISOString().slice(0,10))) { setError('Bitte wähle ein zukünftiges Zieldatum.'); return; }
-    onSave({ageYears:Number(age),sex,heightCm:Number(height),weightKg:Number(weight),activityFactor:Number(activity),goalWeightKg:Number(goalWeight),goalMode:mode,lossRateKgPerWeek:Number(rate),goalDate});
+    onSave({ageYears:Number(age),sex:sex as SetupValues['sex'],heightCm:Number(height),weightKg:Number(weight),activityFactor:Number(activity),goalWeightKg:Number(goalWeight),goalMode:mode,lossRateKgPerWeek:Number(rate),goalDate});
   }
   return <div className="modal-backdrop weight-goal-backdrop" role="presentation"><section className="weight-goal-modal" role="dialog" aria-modal="true" aria-labelledby="weight-goal-title">
     <div className="weight-goal-heading"><span className="weight-goal-icon"><Target size={21}/></span><div><div className="eyebrow">DEIN PERSÖNLICHER FAHRPLAN</div><h2 id="weight-goal-title">{initialValues?.goalWeightKg ? 'Dein Abnehmziel bearbeiten' : 'Dein Abnehmziel einrichten'}</h2></div>{onClose&&<button className="modal-close" onClick={onClose} aria-label="Schließen"><X size={18}/></button>}</div>
