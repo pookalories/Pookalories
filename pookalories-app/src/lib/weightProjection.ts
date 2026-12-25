@@ -4,27 +4,63 @@ export type WeightGoalSetup = {
   ageYears:number; sex:'female'|'male'|'other'; heightCm:number; weightKg:number; activityFactor:number;
   goalWeightKg:number; goalMode:'pace'|'date'; lossRateKgPerWeek:number; goalDate:string;
 };
+
+type DailyTargets = { bmr:number; tdee:number; calorieGoal:number; dailyDeficit:number };
+
 export function estimateWeightTargets(profile: Profile, currentWeightKg: number, referenceDate = new Date()) {
   const age=profile.weightGoalAgeYears ?? 30, height=profile.weightGoalHeightCm ?? 170;
   const sex=profile.weightGoalSex ?? 'other', activity=profile.weightGoalActivityFactor ?? 1.375;
-  const base=10*currentWeightKg+6.25*height-5*age;
-  const bmr=base+(sex==='female'?-161:sex==='male'?5:-78);
-  const tdee=bmr*activity;
+  const calculateDailyTargets = (weightKg:number, requestedRateKgPerWeek:number):DailyTargets => {
+    const base=10*weightKg+6.25*height-5*age;
+    const bmr=base+(sex==='female'?-161:sex==='male'?5:-78);
+    const tdee=bmr*activity;
+    const safeRate=Math.min(requestedRateKgPerWeek,weightKg*0.0075);
+    const requestedDeficit=safeRate*7700/7;
+    const dailyDeficit=Math.max(0,Math.min(500,tdee*0.2,requestedDeficit,tdee-bmr));
+    const calorieGoal=Math.max(Math.round(bmr),Math.round(tdee-dailyDeficit));
+    return {bmr:Math.round(bmr),tdee:Math.round(tdee),calorieGoal,dailyDeficit:Math.max(0,tdee-calorieGoal)};
+  };
+
+  const goalWeight=profile.weightGoalKg ?? 0;
   let requestedRate=profile.weightGoalLossRateKgPerWeek ?? 0.4;
-  if(profile.weightGoalMode==='date'&&profile.weightGoalDate&&profile.weightGoalKg){
-    const days=Math.max(1,(new Date(profile.weightGoalDate+'T12:00:00').getTime()-referenceDate.getTime())/86400000);
-    requestedRate=Math.max(0,(currentWeightKg-profile.weightGoalKg)/days*7);
+  let daysAvailable:number|null=null;
+  if(profile.weightGoalMode==='date'&&profile.weightGoalDate&&goalWeight>0){
+    const target=new Date(profile.weightGoalDate+'T12:00:00');
+    daysAvailable=Math.max(1,Math.ceil((target.getTime()-referenceDate.getTime())/86400000));
+    requestedRate=Math.max(0,(currentWeightKg-goalWeight)/daysAvailable*7);
   }
-  const safeRate=Math.min(requestedRate,Math.max(0.1,currentWeightKg*0.0075));
-  const dailyDeficit=Math.min(500,tdee*0.2,safeRate*7700/7);
-  const calorieGoal=Math.max(Math.round(bmr),Math.round(tdee-dailyDeficit));
-  const actualDailyDeficit=Math.max(0,Math.min(dailyDeficit,tdee-calorieGoal));
-  const actualRateKgPerWeek=actualDailyDeficit*7/7700;
-  const protein=Math.round(currentWeightKg*1.4), fat=Math.round(calorieGoal*0.3/9);
-  const carbs=Math.max(0,Math.round((calorieGoal-protein*4-fat*9)/4));
-  const daysToGoal=profile.weightGoalKg&&actualRateKgPerWeek>0?(currentWeightKg-profile.weightGoalKg)/actualRateKgPerWeek*7:null;
-  return {bmr:Math.round(bmr),tdee:Math.round(tdee),calorieGoal,proteinGoalG:protein,fatGoalG:fat,carbsGoalG:carbs,weeklyDeficitGoalKcal:Math.round(actualDailyDeficit*7),safeRateKgPerWeek:actualRateKgPerWeek,requestedRateKgPerWeek:requestedRate,daysToGoal:daysToGoal===null?null:Math.max(0,Math.ceil(daysToGoal)),rateWasCapped:requestedRate>actualRateKgPerWeek+0.01};
+
+  const today=calculateDailyTargets(currentWeightKg,requestedRate);
+  const actualRateKgPerWeek=today.dailyDeficit*7/7700;
+  let simulatedWeight=currentWeightKg;
+  let daysToGoal:number|null=null;
+  if(goalWeight>0&&currentWeightKg>goalWeight){
+    for(let day=1;day<=3650;day++){
+      const daily=calculateDailyTargets(simulatedWeight,requestedRate);
+      simulatedWeight=Math.max(goalWeight,simulatedWeight-daily.dailyDeficit/7700);
+      if(simulatedWeight<=goalWeight+0.001){daysToGoal=day;break;}
+      if(daily.dailyDeficit<=0) break;
+    }
+  } else if(goalWeight>0&&currentWeightKg<=goalWeight) {
+    daysToGoal=0;
+  }
+
+  const rateWasCapped=daysAvailable!==null&&daysToGoal!==null
+    ? daysToGoal>daysAvailable
+    : requestedRate>actualRateKgPerWeek+0.01;
+  const protein=Math.round(currentWeightKg*1.4), fat=Math.round(today.calorieGoal*0.3/9);
+  const carbs=Math.max(0,Math.round((today.calorieGoal-protein*4-fat*9)/4));
+  return {
+    bmr:today.bmr,tdee:today.tdee,calorieGoal:today.calorieGoal,
+    proteinGoalG:protein,fatGoalG:fat,carbsGoalG:carbs,
+    weeklyDeficitGoalKcal:Math.round(today.dailyDeficit*7),
+    safeRateKgPerWeek:actualRateKgPerWeek,requestedRateKgPerWeek:requestedRate,
+    daysToGoal,rateWasCapped,
+    goalDateAchievable:daysAvailable===null||daysToGoal===null?null:daysToGoal<=daysAvailable,
+    daysAvailable,
+  };
 }
+
 export function getWeightTrend(weights: WeightEntry[], fallback: number) {
   const byDate = new Map<string,WeightEntry>();
   for (const item of [...weights].sort((a,b)=>a.date.localeCompare(b.date)||a.createdAt.localeCompare(b.createdAt))) byDate.set(item.date,item);
