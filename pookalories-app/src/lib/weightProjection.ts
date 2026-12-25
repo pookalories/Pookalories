@@ -18,10 +18,12 @@ export function estimateWeightTargets(profile: Profile, currentWeightKg: number,
   const safeRate=Math.min(requestedRate,Math.max(0.1,currentWeightKg*0.0075));
   const dailyDeficit=Math.min(500,tdee*0.2,safeRate*7700/7);
   const calorieGoal=Math.max(Math.round(bmr),Math.round(tdee-dailyDeficit));
+  const actualDailyDeficit=Math.max(0,Math.min(dailyDeficit,tdee-calorieGoal));
+  const actualRateKgPerWeek=actualDailyDeficit*7/7700;
   const protein=Math.round(currentWeightKg*1.4), fat=Math.round(calorieGoal*0.3/9);
   const carbs=Math.max(0,Math.round((calorieGoal-protein*4-fat*9)/4));
-  const daysToGoal=profile.weightGoalKg&&safeRate>0?(currentWeightKg-profile.weightGoalKg)/safeRate*7:null;
-  return {bmr:Math.round(bmr),tdee:Math.round(tdee),calorieGoal,proteinGoalG:protein,fatGoalG:fat,carbsGoalG:carbs,weeklyDeficitGoalKcal:Math.round(dailyDeficit*7),safeRateKgPerWeek:safeRate,requestedRateKgPerWeek:requestedRate,daysToGoal:daysToGoal===null?null:Math.max(0,Math.ceil(daysToGoal)),rateWasCapped:requestedRate>safeRate+0.01};
+  const daysToGoal=profile.weightGoalKg&&actualRateKgPerWeek>0?(currentWeightKg-profile.weightGoalKg)/actualRateKgPerWeek*7:null;
+  return {bmr:Math.round(bmr),tdee:Math.round(tdee),calorieGoal,proteinGoalG:protein,fatGoalG:fat,carbsGoalG:carbs,weeklyDeficitGoalKcal:Math.round(actualDailyDeficit*7),safeRateKgPerWeek:actualRateKgPerWeek,requestedRateKgPerWeek:requestedRate,daysToGoal:daysToGoal===null?null:Math.max(0,Math.ceil(daysToGoal)),rateWasCapped:requestedRate>actualRateKgPerWeek+0.01};
 }
 export function getWeightTrend(weights: WeightEntry[], fallback: number) {
   const byDate = new Map<string,WeightEntry>();
