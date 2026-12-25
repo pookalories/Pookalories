@@ -6,18 +6,18 @@ type SetupValues = {
   activityFactor: number; goalWeightKg: number; goalMode: 'pace' | 'date';
   lossRateKgPerWeek: number; goalDate: string;
 };
-export default function WeightGoalSetupModal({ initialWeight, onSave, onClose }: {
-  initialWeight?: number; onSave: (values: SetupValues) => void; onClose?: () => void;
+export default function WeightGoalSetupModal({ initialWeight, initialValues, onSave, onClose }: {
+  initialWeight?: number; initialValues?: Partial<SetupValues>; onSave: (values: SetupValues) => void; onClose?: () => void;
 }) {
-  const [age, setAge] = useState('30');
-  const [sex, setSex] = useState<SetupValues['sex']>('female');
-  const [height, setHeight] = useState('170');
+  const [age, setAge] = useState(String(initialValues?.ageYears ?? 30));
+  const [sex, setSex] = useState<SetupValues['sex']>(initialValues?.sex ?? 'female');
+  const [height, setHeight] = useState(String(initialValues?.heightCm ?? 170));
   const [weight, setWeight] = useState(String(initialWeight ?? '70'));
-  const [activity, setActivity] = useState('1.4');
-  const [goalWeight, setGoalWeight] = useState('');
-  const [mode, setMode] = useState<SetupValues['goalMode']>('pace');
-  const [rate, setRate] = useState('0.4');
-  const [goalDate, setGoalDate] = useState('');
+  const [activity, setActivity] = useState(String(initialValues?.activityFactor ?? 1.4));
+  const [goalWeight, setGoalWeight] = useState(initialValues?.goalWeightKg ? String(initialValues.goalWeightKg) : '');
+  const [mode, setMode] = useState<SetupValues['goalMode']>(initialValues?.goalMode ?? 'pace');
+  const [rate, setRate] = useState(String(initialValues?.lossRateKgPerWeek ?? 0.4));
+  const [goalDate, setGoalDate] = useState(initialValues?.goalDate ?? '');
   const [error, setError] = useState('');
   const valid = useMemo(() => {
     const w=Number(weight), gw=Number(goalWeight), a=Number(age), h=Number(height);
@@ -29,7 +29,7 @@ export default function WeightGoalSetupModal({ initialWeight, onSave, onClose }:
     onSave({ageYears:Number(age),sex,heightCm:Number(height),weightKg:Number(weight),activityFactor:Number(activity),goalWeightKg:Number(goalWeight),goalMode:mode,lossRateKgPerWeek:Number(rate),goalDate});
   }
   return <div className="modal-backdrop weight-goal-backdrop" role="presentation"><section className="weight-goal-modal" role="dialog" aria-modal="true" aria-labelledby="weight-goal-title">
-    <div className="weight-goal-heading"><span className="weight-goal-icon"><Target size={21}/></span><div><div className="eyebrow">DEIN PERSÖNLICHER FAHRPLAN</div><h2 id="weight-goal-title">Dein Abnehmziel einrichten</h2></div>{onClose&&<button className="modal-close" onClick={onClose} aria-label="Schließen"><X size={18}/></button>}</div>
+    <div className="weight-goal-heading"><span className="weight-goal-icon"><Target size={21}/></span><div><div className="eyebrow">DEIN PERSÖNLICHER FAHRPLAN</div><h2 id="weight-goal-title">{initialValues?.goalWeightKg ? 'Dein Abnehmziel bearbeiten' : 'Dein Abnehmziel einrichten'}</h2></div>{onClose&&<button className="modal-close" onClick={onClose} aria-label="Schließen"><X size={18}/></button>}</div>
     <p>Mit deinen Angaben berechnet Pookalories deinen geschätzten Energiebedarf und passt ihn im Verlauf an dein Gewicht an.</p>
     <div className="weight-goal-fields">
       <label>Alter<input type="number" min="18" max="100" value={age} onChange={e=>setAge(e.target.value)}/></label>
@@ -43,6 +43,6 @@ export default function WeightGoalSetupModal({ initialWeight, onSave, onClose }:
     {mode==='pace'?<label className="weight-goal-wide">Wie viel möchtest du pro Woche abnehmen?<select value={rate} onChange={e=>setRate(e.target.value)}><option value="0.2">0,2 kg – sehr langsam</option><option value="0.3">0,3 kg – langsam</option><option value="0.4">0,4 kg – moderat</option><option value="0.5">0,5 kg – zügig</option><option value="0.6">0,6 kg – ambitioniert</option></select></label>:<label className="weight-goal-wide">Bis wann möchtest du dein Ziel erreichen?<input type="date" min={new Date(Date.now()+86400000).toISOString().slice(0,10)} value={goalDate} onChange={e=>setGoalDate(e.target.value)}/></label>}
     {error&&<div className="inline-error" role="alert">{error}</div>}
     <div className="weight-goal-note"><CalendarDays size={15}/> Dein Wiegetag wird anhand deiner ersten Messung festgelegt. Pookalories empfiehlt eine regelmäßige Messung pro Woche.</div>
-    <button type="button" className="primary-button weight-goal-submit" onClick={submit}>Prognose erstellen</button>
+    <button type="button" className="primary-button weight-goal-submit" onClick={submit}>{initialValues?.goalWeightKg ? 'Ziel speichern' : 'Prognose erstellen'}</button>
   </section></div>;
 }
