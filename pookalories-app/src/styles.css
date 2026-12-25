@@ -2674,3 +2674,10 @@ img,video,canvas,svg{max-width:100%}
 @media(max-width:520px){.weight-goal-modal{padding:19px}.weight-goal-fields{gap:9px}.weight-projection-stats{grid-template-columns:1fr 1fr}.weight-projection-stats>div:last-child{grid-column:1/-1}.weight-projection-detail{grid-template-columns:1fr 1fr}}
 
 .weight-projection-chart{display:grid;gap:5px}.weight-projection-chart svg{width:100%;height:116px;overflow:visible}.weight-projection-chart line{stroke:var(--line);stroke-width:1;stroke-dasharray:3 4}.weight-projection-actual{fill:none;stroke:var(--purple);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}.weight-projection-forecast{fill:none;stroke:var(--purple);stroke-width:2;stroke-dasharray:5 4;stroke-linecap:round}.weight-projection-chart circle{fill:var(--purple)}.weight-projection-chart .weight-projection-goal-dot{fill:var(--surface);stroke:var(--purple);stroke-width:2}.weight-projection-chart>div{display:flex;justify-content:space-between;font-size:9px;color:var(--muted)}
+
+.calculator-goal-entry{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 18px;padding:13px 14px;border:1px solid var(--line);border-radius:13px;background:var(--bg)}
+.calculator-goal-entry>div{display:grid;gap:3px;min-width:0}
+.calculator-goal-entry b{font-size:12px}
+.calculator-goal-entry small{font-size:10px;color:var(--muted);line-height:1.4}
+.calculator-goal-entry button{flex:0 0 auto;white-space:nowrap}
+@media(max-width:420px){.calculator-goal-entry{align-items:flex-start;flex-direction:column}.calculator-goal-entry button{width:100%;justify-content:center}}
