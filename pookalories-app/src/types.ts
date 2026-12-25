@@ -9,6 +9,17 @@ export interface Profile {
   calorieGoal: number;
   maintenanceCaloriesKcal?: number;
   weeklyDeficitGoalKcal?: number;
+  weightGoalSetupCompletedAt?: string;
+  weightGoalAgeYears?: number;
+  weightGoalSex?: 'female' | 'male' | 'other';
+  weightGoalHeightCm?: number;
+  weightGoalActivityFactor?: number;
+  weightGoalKg?: number;
+  weightGoalStartKg?: number;
+  weightGoalMode?: 'pace' | 'date';
+  weightGoalDate?: string;
+  weightGoalLossRateKgPerWeek?: number;
+  weightGoalWeighInWeekday?: number;
   calorieCarryoverEnabled?: boolean;
   proteinGoalG: number;
   carbsGoalG: number;
