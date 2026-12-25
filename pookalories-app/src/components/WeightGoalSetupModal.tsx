@@ -1,0 +1,48 @@
+import { useMemo, useState } from 'react';
+import { CalendarDays, Target, X } from 'lucide-react';
+
+type SetupValues = {
+  ageYears: number; sex: 'female' | 'male' | 'other'; heightCm: number; weightKg: number;
+  activityFactor: number; goalWeightKg: number; goalMode: 'pace' | 'date';
+  lossRateKgPerWeek: number; goalDate: string;
+};
+export default function WeightGoalSetupModal({ initialWeight, onSave, onClose }: {
+  initialWeight?: number; onSave: (values: SetupValues) => void; onClose?: () => void;
+}) {
+  const [age, setAge] = useState('30');
+  const [sex, setSex] = useState<SetupValues['sex']>('female');
+  const [height, setHeight] = useState('170');
+  const [weight, setWeight] = useState(String(initialWeight ?? '70'));
+  const [activity, setActivity] = useState('1.4');
+  const [goalWeight, setGoalWeight] = useState('');
+  const [mode, setMode] = useState<SetupValues['goalMode']>('pace');
+  const [rate, setRate] = useState('0.4');
+  const [goalDate, setGoalDate] = useState('');
+  const [error, setError] = useState('');
+  const valid = useMemo(() => {
+    const w=Number(weight), gw=Number(goalWeight), a=Number(age), h=Number(height);
+    return a>=18&&a<=100&&h>=130&&h<=230&&w>=35&&w<=300&&gw>=30&&gw<w&&Number.isFinite(Number(activity));
+  },[age,height,weight,goalWeight,activity]);
+  function submit() {
+    if (!valid) { setError('Bitte prüfe deine Angaben. Das Zielgewicht muss unter deinem aktuellen Gewicht liegen.'); return; }
+    if (mode==='date' && (!goalDate || goalDate <= new Date().toISOString().slice(0,10))) { setError('Bitte wähle ein zukünftiges Zieldatum.'); return; }
+    onSave({ageYears:Number(age),sex,heightCm:Number(height),weightKg:Number(weight),activityFactor:Number(activity),goalWeightKg:Number(goalWeight),goalMode:mode,lossRateKgPerWeek:Number(rate),goalDate});
+  }
+  return <div className="modal-backdrop weight-goal-backdrop" role="presentation"><section className="weight-goal-modal" role="dialog" aria-modal="true" aria-labelledby="weight-goal-title">
+    <div className="weight-goal-heading"><span className="weight-goal-icon"><Target size={21}/></span><div><div className="eyebrow">DEIN PERSÖNLICHER FAHRPLAN</div><h2 id="weight-goal-title">Dein Abnehmziel einrichten</h2></div>{onClose&&<button className="modal-close" onClick={onClose} aria-label="Schließen"><X size={18}/></button>}</div>
+    <p>Mit deinen Angaben berechnet Pookalories deinen geschätzten Energiebedarf und passt ihn im Verlauf an dein Gewicht an.</p>
+    <div className="weight-goal-fields">
+      <label>Alter<input type="number" min="18" max="100" value={age} onChange={e=>setAge(e.target.value)}/></label>
+      <label>Geschlecht für Formel<select value={sex} onChange={e=>setSex(e.target.value as SetupValues['sex'])}><option value="female">Weiblich</option><option value="male">Männlich</option><option value="other">Divers / keine Angabe</option></select></label>
+      <label>Größe (cm)<input type="number" min="130" max="230" value={height} onChange={e=>setHeight(e.target.value)}/></label>
+      <label>Aktuelles Gewicht (kg)<input type="number" min="35" max="300" step="0.1" value={weight} onChange={e=>setWeight(e.target.value)}/></label>
+      <label className="weight-goal-wide">Aktivität<select value={activity} onChange={e=>setActivity(e.target.value)}><option value="1.2">Wenig Bewegung</option><option value="1.375">Leicht aktiv (1–3 Tage/Woche)</option><option value="1.55">Mäßig aktiv (3–5 Tage/Woche)</option><option value="1.725">Sehr aktiv (6–7 Tage/Woche)</option><option value="1.9">Extrem aktiv</option></select></label>
+      <label className="weight-goal-wide">Dein Zielgewicht (kg)<input type="number" min="30" max="300" step="0.1" placeholder="z. B. 70" value={goalWeight} onChange={e=>setGoalWeight(e.target.value)}/></label>
+    </div>
+    <div className="weight-goal-mode"><button type="button" className={mode==='pace'?'active':''} onClick={()=>setMode('pace')}>Abnahmetempo festlegen</button><button type="button" className={mode==='date'?'active':''} onClick={()=>setMode('date')}>Zieldatum festlegen</button></div>
+    {mode==='pace'?<label className="weight-goal-wide">Wie viel möchtest du pro Woche abnehmen?<select value={rate} onChange={e=>setRate(e.target.value)}><option value="0.2">0,2 kg – sehr langsam</option><option value="0.3">0,3 kg – langsam</option><option value="0.4">0,4 kg – moderat</option><option value="0.5">0,5 kg – zügig</option><option value="0.6">0,6 kg – ambitioniert</option></select></label>:<label className="weight-goal-wide">Bis wann möchtest du dein Ziel erreichen?<input type="date" min={new Date(Date.now()+86400000).toISOString().slice(0,10)} value={goalDate} onChange={e=>setGoalDate(e.target.value)}/></label>}
+    {error&&<div className="inline-error" role="alert">{error}</div>}
+    <div className="weight-goal-note"><CalendarDays size={15}/> Dein Wiegetag wird anhand deiner ersten Messung festgelegt. Pookalories empfiehlt eine regelmäßige Messung pro Woche.</div>
+    <button type="button" className="primary-button weight-goal-submit" onClick={submit}>Prognose erstellen</button>
+  </section></div>;
+}
