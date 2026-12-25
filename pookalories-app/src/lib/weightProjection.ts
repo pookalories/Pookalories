@@ -8,8 +8,14 @@ export type WeightGoalSetup = {
 type DailyTargets = { bmr:number; tdee:number; calorieGoal:number; dailyDeficit:number };
 
 export function estimateWeightTargets(profile: Profile, currentWeightKg: number, referenceDate = new Date()) {
-  const age=profile.weightGoalAgeYears ?? 30, height=profile.weightGoalHeightCm ?? 170;
-  const sex=profile.weightGoalSex ?? 'other', activity=profile.weightGoalActivityFactor ?? 1.375;
+  const age=profile.weightGoalAgeYears, height=profile.weightGoalHeightCm;
+  const sex=profile.weightGoalSex, activity=profile.weightGoalActivityFactor;
+  if (typeof age !== 'number' || !Number.isFinite(age) || age < 18 || age > 100
+    || typeof height !== 'number' || !Number.isFinite(height) || height < 130 || height > 230
+    || !sex || !['female','male','other'].includes(sex)
+    || typeof activity !== 'number' || ![1.2,1.375,1.55,1.725,1.9].includes(activity)) {
+    throw new Error('Für die persönliche Prognose fehlen gültige Angaben zu Alter, Geschlecht, Größe oder Aktivität.');
+  }
   const calculateDailyTargets = (weightKg:number, requestedRateKgPerWeek:number):DailyTargets => {
     const base=10*weightKg+6.25*height-5*age;
     const bmr=base+(sex==='female'?-161:sex==='male'?5:-78);
