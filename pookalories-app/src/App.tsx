@@ -47,7 +47,7 @@ const fmt = (n: number) => Math.round(n).toLocaleString('de-DE');
 const mealTypes: MealType[] = ['Frühstück', 'Mittagessen', 'Abendessen', 'Snack'];
 const initialTotals: DailyTotals = { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0 };
 
-type Page = 'dashboard' | 'diary' | 'recap' | 'more' | 'recipes' | 'foods' | 'weekly' | 'progress' | 'training' | 'ai' | 'settings' | 'calculator' | 'mascot' | 'friends' | 'meal-detail' | 'photo-analysis';
+type Page = 'dashboard' | 'diary' | 'recap' | 'more' | 'profile' | 'recipes' | 'foods' | 'weekly' | 'progress' | 'training' | 'ai' | 'settings' | 'calculator' | 'mascot' | 'friends' | 'meal-detail' | 'photo-analysis';
 type RecipeTimeSlot = Exclude<MealType, 'Snack'>;
 type RecipeIdea = { meal: MealType; timeSlot?: 'Frühstück' | 'Mittagessen' | 'Abendessen'; title: string; description: string; prepMinutes: number; kcal: number; proteinG: number; carbsG: number; fatG: number; ingredients: string[]; steps: string[]; flexibleTip: string; isVegan?: boolean; featuredVegan?: boolean };
 type MealSuggestionLookup = { status: 'loading' | 'done' | 'error'; products: FoodProduct[]; message?: string };
@@ -152,7 +152,7 @@ function getRecipeRotation(now: Date): { meal: RecipeTimeSlot; nextMeal: RecipeT
   const countdown = [hours, minutes, rest].map(value => String(value).padStart(2, '0')).join(':');
   return { meal, nextMeal, countdown };
 }
-const pageTitles: Record<Page, string> = { dashboard: 'Dashboard', diary: 'Tagebuch', recap: 'Tagesrückblick', more: 'Mehr entdecken', recipes: 'Rezeptideen', foods: 'Lebensmittel', weekly: 'Wochendefizit', progress: 'Activity', training: 'Trainingsplan', ai: 'Pookie AI', settings: 'Einstellungen', calculator: 'Kalorienbedarf', 'photo-analysis': 'Mahlzeit per Foto', mascot: 'Pookie & Aufgaben', friends: 'Freunde', 'meal-detail': 'Mahlzeit im Überblick' };
+const pageTitles: Record<Page, string> = { dashboard: 'Dashboard', diary: 'Tagebuch', recap: 'Tagesrückblick', more: 'Mehr entdecken', recipes: 'Rezeptideen', foods: 'Lebensmittel', weekly: 'Wochendefizit', profile: 'Profil', progress: 'Fortschritt', training: 'Trainingsplan', ai: 'Pookie AI', settings: 'Einstellungen', calculator: 'Kalorienbedarf', 'photo-analysis': 'Mahlzeit per Foto', mascot: 'Pookie & Aufgaben', friends: 'Freunde', 'meal-detail': 'Mahlzeit im Überblick' };
 
 function Pookie({ size = 54 }: { size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 64 64" role="img" aria-label="Pookie-Maskottchen">
@@ -1081,10 +1081,10 @@ function App() {
   }, [page, pendingCaptureAction]);
 
   const navItems: { id: Page; label: string; icon: typeof House }[] = [
-    { id: 'dashboard', label: 'Home', icon: House },
-    { id: 'diary', label: 'Tagebuch', icon: BookOpen },
-    { id: 'weekly', label: 'Wochendefizit', icon: CalendarRange },
-    { id: 'more', label: 'Mehr', icon: Ellipsis },
+    { id: 'dashboard', label: 'Start', icon: House },
+    { id: 'progress', label: 'Fortschritt', icon: Activity },
+    { id: 'mascot', label: 'Buddy', icon: Heart },
+    { id: 'profile', label: 'Profil', icon: Users },
   ];
   const dateLabel = dayLabel(selectedDate);
   const greeting = new Date().getHours() < 11 ? 'Guten Morgen' : new Date().getHours() < 18 ? 'Hallo' : 'Guten Abend';
@@ -1216,7 +1216,7 @@ function App() {
         <div className="top-actions">{page === 'dashboard' ? <><WeekCalendar selectedDate={selectedDate} trackedDates={trackedDates} onSelect={setSelectedDate} onToday={() => setSelectedDate(today())}/><button className="dashboard-shortcut quest-drawer-trigger" onClick={() => setQuestsOpen(true)} aria-label="Pookie und Daily Quests öffnen"><Sparkles size={17}/><span>Heute</span></button><button className="dashboard-shortcut" onClick={() => setPage('friends')} aria-label="Freundesranking öffnen"><Users size={17}/><span>Ranking</span></button></> : <button className="icon-button" onClick={() => void changeTheme(theme === 'dark' ? 'light' : 'dark')} aria-label="Farbschema umschalten">{theme === 'dark' ? <Sun size={18}/> : <Moon size={18}/>}</button>}<div className="profile-avatar">P</div></div>
       </header>
       <div className={page === 'settings' ? 'auth-panel-visible' : 'auth-panel-hidden'}><AuthPanel/></div>
-      {page === 'more' && <MoreHub onNavigate={setPage}/>} 
+      {page === 'more' && <MoreHub onNavigate={setPage}/>}\n      {page === 'profile' && <ProfileHub displayName={profile.displayName} onNavigate={setPage} theme={theme} onTheme={changeTheme}/>} 
       {page === 'dashboard' && <Dashboard profile={profile} selectedDate={selectedDate} totals={totals} entries={entries} waterEntries={waterEntries} workouts={workoutsForDay} water={waterToday} steps={stepsForDay} onNavigate={setPage} onOpenWaterMenu={() => { setQuickActionsOpen(false); setMealComposerOpen(false); setWaterMenuOpen(true); }} onQuickAdd={() => setPage('diary')} onOpenMeal={(mealType) => { setSelectedMeal(mealType); setPage('meal-detail'); }}/> }
       {page === 'meal-detail' && <MealDetailPage meal={selectedMeal} selectedDate={selectedDate} entries={entries.filter(entry => entry.meal === selectedMeal)} onBack={() => setPage('dashboard')} onAddDescribed={() => { setMeal(selectedMeal); setMealDescription(''); setMealComposerMode('describe'); setMealComposerOpen(true); setPage('diary'); }} onDelete={deleteEntry} onMoveMeal={moveEntryToMeal}/>}
       {page === 'recap' && <DailyRecapPage onOpenDiary={() => { setSelectedDate(shiftDate(today(), -1)); setPage('diary'); }}/ >}
@@ -1236,11 +1236,11 @@ function App() {
       <div className="layout-spacer layout-spacer-bottom" aria-hidden="true" />
     </main>
     <nav className="mobile-nav" data-pookalories-tour="navigation-mobile">
-      <button className={page === 'dashboard' ? 'active' : ''} onClick={() => setPage('dashboard')}><House size={19}/><span>Home</span></button>
-      <button className={page === 'diary' ? 'active' : ''} onClick={() => { setMealComposerOpen(false); setPage('diary'); }}><BookOpen size={19}/><span>Tagebuch</span></button>
-      <button type="button" className="mobile-quick-toggle quick-launcher-toggle" data-pookalories-tour="quick-add" aria-label={quickActionsOpen ? 'Schnellaktionen schließen' : 'Schnellaktionen öffnen'} aria-expanded={quickActionsOpen} onClick={() => { if (mealComposerOpen && mealComposerMode === 'choose') { setMealComposerOpen(false); return; } setQuickActionsOpen(value => !value); }}><Plus size={24}/><span className="mobile-quick-label">Hinzufügen</span></button>
-      <button className={page === 'weekly' ? 'active' : ''} onClick={() => setPage('weekly')}><CalendarRange size={19}/><span>Woche</span></button>
-      <button className={page === 'more' || !['dashboard','diary','weekly'].includes(page) ? 'active' : ''} onClick={() => setPage('more')}><Ellipsis size={19}/><span>Mehr</span></button>
+      <button className={page === 'dashboard' ? 'active' : ''} onClick={() => setPage('dashboard')}><House size={20}/><span>Start</span></button>
+      <button className={page === 'progress' || page === 'weekly' ? 'active' : ''} onClick={() => setPage('progress')}><Activity size={20}/><span>Fortschritt</span></button>
+      <button type="button" className="mobile-quick-toggle quick-launcher-toggle" data-pookalories-tour="quick-add" aria-label={quickActionsOpen ? 'Schnellaktionen schließen' : 'Schnellaktionen öffnen'} aria-expanded={quickActionsOpen} onClick={() => { if (mealComposerOpen && mealComposerMode === 'choose') { setMealComposerOpen(false); return; } setQuickActionsOpen(value => !value); }}><Plus size={27}/><span className="mobile-quick-label">Hinzufügen</span></button>
+      <button className={page === 'mascot' || page === 'friends' ? 'active' : ''} onClick={() => setPage('mascot')}><Heart size={20}/><span>Buddy</span></button>
+      <button className={page === 'profile' || page === 'settings' || page === 'calculator' ? 'active' : ''} onClick={() => setPage('profile')}><Users size={20}/><span>Profil</span></button>
     </nav>
     {weightGoalSetupOpen && profile && <WeightGoalSetupModal initialWeight={weights.length ? getWeightTrend(weights, profile.weightGoalStartKg ?? 0) : (profile.weightGoalStartKg ?? undefined)} initialValues={{ ageYears: profile.weightGoalAgeYears, sex: profile.weightGoalSex, heightCm: profile.weightGoalHeightCm, activityFactor: profile.weightGoalActivityFactor, goalWeightKg: profile.weightGoalKg, goalMode: profile.weightGoalMode ?? 'pace', lossRateKgPerWeek: profile.weightGoalLossRateKgPerWeek ?? 0.4, goalDate: profile.weightGoalDate ?? '' }} onClose={profile.weightGoalSetupCompletedAt ? () => setWeightGoalSetupOpen(false) : undefined} onSave={async (values: WeightGoalSetup) => {
       const existingWeightEntries = await db.weightEntries.toArray();
@@ -1802,13 +1802,20 @@ function ProgressPage({ selectedDate, weights, weightInput, setWeightInput, onAd
   const progressPct = profile?.weightGoalKg && profile.weightGoalStartKg && trendWeight ? Math.max(0,Math.min(100,(profile.weightGoalStartKg-trendWeight)/(profile.weightGoalStartKg-profile.weightGoalKg)*100)) : 0;
   const nextWeighDate = weights.length ? getNextWeighInDate(weights, profile?.weightGoalWeighInWeekday) : null;
   const targetDate = projection?.daysToGoal != null ? new Date(Date.now()+projection.daysToGoal*86400000).toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'}) : null;
-  const chartEntries = [...weights].sort((a,b)=>a.date.localeCompare(b.date)||a.createdAt.localeCompare(b.createdAt)).slice(-7);
+  const [progressRange, setProgressRange] = useState<'Woche' | 'Monat' | 'Jahr' | 'Gesamt'>('Woche');
+  const rangeStart = new Date(`${selectedDate}T12:00:00`);
+  if (progressRange === 'Woche') rangeStart.setDate(rangeStart.getDate() - 6);
+  else if (progressRange === 'Monat') rangeStart.setDate(rangeStart.getDate() - 29);
+  else if (progressRange === 'Jahr') rangeStart.setDate(rangeStart.getDate() - 364);
+  const rangeStartKey = progressRange === 'Gesamt' ? '' : dateKey(rangeStart);
+  const chartEntries = [...weights].sort((a,b)=>a.date.localeCompare(b.date)||a.createdAt.localeCompare(b.createdAt)).filter(entry => (!rangeStartKey || entry.date >= rangeStartKey) && entry.date <= selectedDate).slice(-12);
   const chartMax = Math.max(profile?.weightGoalStartKg ?? trendWeight,trendWeight,profile?.weightGoalKg ?? trendWeight)+1;
   const chartMin = Math.max(0,(profile?.weightGoalKg ?? trendWeight)-1);
   const chartY = (value:number) => 10+(chartMax-value)/Math.max(1,chartMax-chartMin)*92;
   const actualPath = chartEntries.map((entry,index)=>(chartEntries.length===1?12:12+index*148/(chartEntries.length-1))+','+chartY(entry.weightKg)).join(' ');
   const curveStartX = chartEntries.length>1?160:12, curveStartY=chartY(trendWeight), curveEndY=chartY(profile?.weightGoalKg ?? trendWeight);
   return <div className="page-content activity-page">
+    <div className="progress-range-switch" role="group" aria-label="Zeitraum auswählen">{(['Woche','Monat','Jahr','Gesamt'] as const).map(range => <button type="button" key={range} className={progressRange === range ? 'active' : ''} onClick={() => setProgressRange(range)}>{range}</button>)}</div>
     <p className="page-intro">Dein Gewichtstagebuch und deine abgeschlossenen Workouts für {dayLabel(selectedDate)}.</p>
     {profile?.weightGoalSetupCompletedAt && !projection && <section className="card"><CardHeader title="Abnehm-Prognose pausiert" eyebrow="ANGABEN ERGÄNZEN"/><p>Für deine persönliche Prognose fehlen gültige Angaben. Öffne die Zieleinstellungen und ergänze Alter, Geschlecht, Größe und Aktivität. Deine bisherigen Gewichtseinträge bleiben erhalten.</p></section>}
     {profile?.weightGoalSetupCompletedAt && projection && <section className="card weight-projection-card">
@@ -1939,6 +1946,29 @@ function SettingsPage({ profile, onSave, theme, onTheme, onExport, onImport, aiA
     </section>
 
     <section className="card"><CardHeader title="Deine Daten"/><p className="settings-copy">Deine Einträge liegen auf diesem Gerät im Browser-Speicher (IndexedDB). Erstelle regelmäßig ein Backup, um Datenverlust bei einem Geräte- oder Browserwechsel zu vermeiden.</p><div className="backup-actions"><button className="secondary-button" onClick={() => void onExport()}><ArrowDownToLine size={16}/> Backup exportieren</button><label className="secondary-button file-label">Backup importieren<input type="file" accept="application/json" onChange={e => void onImport(e.target.files?.[0])}/></label></div><p className="source-note">Deine Einträge werden lokal gespeichert und bei Anmeldung automatisch mit deinem E-Mail-Konto synchronisiert. Beim Wechsel des Kontos werden die Daten des jeweiligen Kontos geladen; lokale Werte eines anderen Kontos werden nicht übernommen.</p></section>
+  </div>;
+}
+function ProfileHub({ displayName, onNavigate, theme, onTheme }: { displayName: string; onNavigate: (page: Page) => void; theme: ThemeMode; onTheme: (theme: ThemeMode) => Promise<void> }) {
+  const Row = ({ icon: Icon, title, detail, action }: { icon: LucideIcon; title: string; detail?: string; action: () => void }) => <button type="button" className="profile-menu-row" onClick={action}><span className="profile-menu-icon"><Icon size={22}/></span><span className="profile-menu-copy"><b>{title}</b>{detail && <small>{detail}</small>}</span><ChevronRight size={19}/></button>;
+  return <div className="page-content profile-hub">
+    <section className="profile-hero"><div className="profile-hero-avatar"><Pookie size={68}/></div><div><span className="eyebrow">DEIN POOKALORIES-PROFIL</span><h2>{displayName || 'Willkommen zurück!'}</h2><p>Dein persönlicher Überblick und deine Einstellungen.</p></div></section>
+    <section className="profile-menu-group"><h3>Einstellungen</h3><div className="profile-menu-card">
+      <Row icon={Users} title="Profil" detail="Persönliche Angaben und Körperdaten" action={() => onNavigate('settings')}/>
+      <Row icon={ShieldCheck} title="Konto" detail="Anmeldung, Synchronisierung und Datensicherung" action={() => onNavigate('settings')}/>
+      <Row icon={Weight} title="Ziele" detail="Kalorien, Makros und Gewichtsziele" action={() => onNavigate('calculator')}/>
+      <Row icon={theme === 'dark' ? Moon : Sun} title="Anzeige" detail={theme === 'dark' ? 'Dunkles Design aktiviert' : 'Helles Design aktiviert'} action={() => void onTheme(theme === 'dark' ? 'light' : 'dark')}/>
+    </div></section>
+    <section className="profile-menu-group"><h3>Deine Bereiche</h3><div className="profile-menu-card">
+      <Row icon={CalendarRange} title="Wochendefizit" detail="Deine Kalorienbilanz von Montag bis Sonntag" action={() => onNavigate('weekly')}/>
+      <Row icon={BookOpen} title="Tagebuch" detail="Mahlzeiten und tägliche Einträge" action={() => onNavigate('diary')}/>
+      <Row icon={ChefHat} title="Rezeptideen" detail="Ideen für deine nächste Mahlzeit" action={() => onNavigate('recipes')}/>
+      <Row icon={Dumbbell} title="Trainingsplan" detail="Training planen und protokollieren" action={() => onNavigate('training')}/>
+      <Row icon={Bot} title="Pookie AI" detail="Dein KI-Assistent" action={() => onNavigate('ai')}/>
+    </div></section>
+    <section className="profile-menu-group"><h3>Hilfe & Richtlinien</h3><div className="profile-menu-card">
+      <Row icon={Heart} title="Kostenlos & ohne Premium-Stufen" detail="Pookalories bleibt für dich kostenlos" action={() => onNavigate('settings')}/>
+      <Row icon={Settings} title="Weitere Einstellungen" detail="Daten, Gesundheit und KI-Zugang verwalten" action={() => onNavigate('settings')}/>
+    </div></section>
   </div>;
 }
 function MoreHub({ onNavigate }: { onNavigate: (page: Page) => void }) {

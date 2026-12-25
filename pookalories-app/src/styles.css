@@ -2681,3 +2681,41 @@ img,video,canvas,svg{max-width:100%}
 .calculator-goal-entry small{font-size:10px;color:var(--muted);line-height:1.4}
 .calculator-goal-entry button{flex:0 0 auto;white-space:nowrap}
 @media(max-width:420px){.calculator-goal-entry{align-items:flex-start;flex-direction:column}.calculator-goal-entry button{width:100%;justify-content:center}}
+
+/* WeightBuddy-inspired Pookalories navigation and profile information architecture */
+.profile-hub{display:grid;gap:22px}
+.profile-hero{display:flex;align-items:center;gap:17px;padding:22px;border-radius:22px;background:linear-gradient(125deg,var(--surface),var(--purple-soft));border:1px solid var(--line)}
+.profile-hero-avatar{width:82px;height:82px;display:grid;place-items:center;flex:0 0 82px;border-radius:24px;background:var(--surface)}
+.profile-hero h2{font-size:22px;letter-spacing:-.6px;margin:5px 0}
+.profile-hero p{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
+.profile-menu-group{display:grid;gap:10px}
+.profile-menu-group>h3{margin:0 0 2px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+.profile-menu-card{overflow:hidden;border:1px solid var(--line);border-radius:20px;background:var(--surface)}
+.profile-menu-row{width:100%;display:flex;align-items:center;gap:14px;padding:16px 17px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--text);text-align:left;cursor:pointer}
+.profile-menu-row:last-child{border-bottom:0}
+.profile-menu-row:active{background:var(--purple-soft)}
+.profile-menu-icon{width:42px;height:42px;display:grid;place-items:center;flex:0 0 42px;border-radius:13px;background:var(--purple-soft);color:var(--purple)}
+.profile-menu-copy{display:grid;gap:4px;min-width:0;flex:1}
+.profile-menu-copy b{font-size:14px;font-weight:650}
+.profile-menu-copy small{font-size:11px;line-height:1.4;color:var(--muted)}
+.profile-menu-row>svg{color:var(--muted);flex:0 0 auto}
+.progress-range-switch{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;border-radius:999px;background:var(--surface);border:1px solid var(--line)}
+.progress-range-switch button{min-height:42px;border:0;border-radius:999px;background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:650;cursor:pointer}
+.progress-range-switch button.active{background:var(--purple);color:#fff;box-shadow:0 2px 8px color-mix(in srgb,var(--purple) 22%,transparent)}
+@media(max-width:820px){
+ .mobile-nav{height:76px;gap:2px;padding:7px 8px calc(7px + env(safe-area-inset-bottom))}
+ .mobile-nav button{min-width:0;gap:4px;font-size:10px;min-height:54px}
+ .mobile-nav button.active{color:var(--text);background:var(--purple-soft);border-radius:15px}
+ .mobile-nav .quick-launcher-toggle{flex:0 0 66px;min-height:66px;width:66px;height:66px;margin-top:-22px;border-radius:50%;background:var(--purple);color:#fff;border:5px solid var(--bg);box-shadow:0 8px 24px color-mix(in srgb,var(--purple) 35%,transparent)}
+ .main-area{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+}
+@media(max-width:570px){
+ .profile-hero{padding:17px;gap:12px;border-radius:19px}
+ .profile-hero-avatar{width:68px;height:68px;flex-basis:68px;border-radius:20px}
+ .profile-hero h2{font-size:19px}
+ .profile-menu-row{padding:14px 13px;gap:11px}
+ .profile-menu-icon{width:39px;height:39px;flex-basis:39px}
+ .profile-menu-copy b{font-size:13px}
+ .profile-menu-copy small{font-size:10px}
+ .progress-range-switch button{min-height:39px;font-size:11px}
+}
