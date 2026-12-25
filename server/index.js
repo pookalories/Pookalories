@@ -71,7 +71,10 @@ function getRequestAi(req) {
           const requestTimeoutMs = Number.isFinite(request.timeout_ms)
             ? Math.max(10_000, Math.min(120_000, request.timeout_ms))
             : 30_000;
-          const sendToGemini = async (model) => {
+          const fallbackModel = 'gemini-3.5-flash-lite';
+          const primaryTimeoutMs = Math.max(10_000, Math.floor(requestTimeoutMs * 0.45));
+          const fallbackTimeoutMs = Math.max(10_000, requestTimeoutMs - primaryTimeoutMs - 1_000);
+          const sendToGemini = async (model, timeoutMs = requestTimeoutMs) => {
             const response = await fetch(
               `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
               {
@@ -81,22 +84,30 @@ function getRequestAi(req) {
                   'x-goog-api-key': personalKey,
                 },
                 body: JSON.stringify(body),
-                signal: AbortSignal.timeout(requestTimeoutMs),
+                signal: AbortSignal.timeout(timeoutMs),
               },
             );
             const data = await response.json().catch(() => ({}));
             return { response, data };
           };
 
-          let { response, data } = await sendToGemini(request.model);
+          let response, data;
+          try {
+            ({ response, data } = await sendToGemini(request.model, primaryTimeoutMs));
+          } catch (error) {
+            const timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError' ||
+              /aborted due to timeout|timed out/i.test(String(error?.message || ''));
+            if (!timedOut || request.model === fallbackModel) throw error;
+            console.warn('Gemini primary model timed out; retrying with gemini-3.5-flash-lite.');
+            ({ response, data } = await sendToGemini(fallbackModel, fallbackTimeoutMs));
+          }
           const upstreamMessage = String(data?.error?.message || '');
           const isTemporaryOverload = response.status === 503 ||
             /high demand|overloaded|temporarily unavailable/i.test(upstreamMessage);
-          // Gemini 3.1 Flash-Lite can temporarily be capacity constrained.
-          // Retry once on a separate stable Flash-Lite model, preserving the user's key.
-          if (!response.ok && isTemporaryOverload && request.model !== 'gemini-3.5-flash-lite') {
-            console.warn('Gemini primary model is overloaded; retrying meal request with gemini-3.5-flash-lite.');
-            ({ response, data } = await sendToGemini('gemini-3.5-flash-lite'));
+          // Retry transient model overloads once on a separate stable Flash-Lite model.
+          if (!response.ok && isTemporaryOverload && request.model !== fallbackModel) {
+            console.warn('Gemini primary model is overloaded; retrying with gemini-3.5-flash-lite.');
+            ({ response, data } = await sendToGemini(fallbackModel, fallbackTimeoutMs));
           }
           if (!response.ok) {
             const error = new Error(data?.error?.message || `Gemini request failed with HTTP ${response.status}`);
@@ -443,24 +454,43 @@ app.post('/api/ai/meal-photo-estimate', aiLimiter, async (req, res) => {
   ].join(' ');
 
   try {
-    const upstream = await fetch(
-      'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(personalAiModel) + ':generateContent',
+    const photoBody = JSON.stringify({
+      contents: [{ role: 'user', parts: [{ text: prompt }, { inline_data: { mime_type: mimeType, data: encoded } }] }],
+      generationConfig: {
+        responseMimeType: 'application/json',
+        responseSchema: toGeminiResponseSchema(mealEstimateSchema),
+        thinkingConfig: { thinkingLevel: 'LOW' },
+        maxOutputTokens: 2600,
+      },
+    });
+    const sendPhotoToGemini = (model, timeoutMs) => fetch(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent',
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': aiClient.apiKey },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: prompt }, { inline_data: { mime_type: mimeType, data: encoded } }] }],
-          generationConfig: {
-            responseMimeType: 'application/json',
-            responseSchema: toGeminiResponseSchema(mealEstimateSchema),
-            thinkingConfig: { thinkingLevel: 'LOW' },
-            maxOutputTokens: 2600,
-          },
-        }),
-        signal: AbortSignal.timeout(40000),
+        body: photoBody,
+        signal: AbortSignal.timeout(timeoutMs),
       },
     );
-    const providerData = await upstream.json().catch(() => ({}));
+    const photoFallbackModel = 'gemini-3.5-flash-lite';
+    let upstream;
+    try {
+      upstream = await sendPhotoToGemini(personalAiModel, 18_000);
+    } catch (error) {
+      const timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError' ||
+        /aborted due to timeout|timed out/i.test(String(error?.message || ''));
+      if (!timedOut) throw error;
+      console.warn('Gemini photo analysis timed out; retrying with gemini-3.5-flash-lite.');
+      upstream = await sendPhotoToGemini(photoFallbackModel, 24_000);
+    }
+    let providerData = await upstream.json().catch(() => ({}));
+    const temporaryOverload = upstream.status === 503 ||
+      /high demand|overloaded|temporarily unavailable/i.test(String(providerData?.error?.message || ''));
+    if (!upstream.ok && temporaryOverload) {
+      console.warn('Gemini photo model is overloaded; retrying with gemini-3.5-flash-lite.');
+      upstream = await sendPhotoToGemini(photoFallbackModel, 24_000);
+      providerData = await upstream.json().catch(() => ({}));
+    }
     if (!upstream.ok) {
       const error = new Error(providerData?.error?.message || 'Gemini konnte das Foto nicht analysieren.');
       error.status = upstream.status;
