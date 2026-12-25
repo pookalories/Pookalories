@@ -1242,7 +1242,10 @@ function App() {
       <button className={page === 'more' || !['dashboard','diary','weekly'].includes(page) ? 'active' : ''} onClick={() => setPage('more')}><Ellipsis size={19}/><span>Mehr</span></button>
     </nav>
     {weightGoalSetupOpen && profile && <WeightGoalSetupModal initialWeight={weights[0]?.weightKg} onSave={async (values: WeightGoalSetup) => {
-      const nextProfile: Profile = { ...profile, weightGoalSetupCompletedAt: new Date().toISOString(), weightGoalAgeYears: values.ageYears, weightGoalSex: values.sex, weightGoalHeightCm: values.heightCm, weightGoalActivityFactor: values.activityFactor, weightGoalKg: values.goalWeightKg, weightGoalStartKg: values.weightKg, weightGoalMode: values.goalMode, weightGoalDate: values.goalMode === 'date' ? values.goalDate : undefined, weightGoalLossRateKgPerWeek: values.goalMode === 'pace' ? values.lossRateKgPerWeek : undefined, weightGoalWeighInWeekday: new Date().getDay() };
+      const existingWeightEntries = await db.weightEntries.toArray();
+      const firstWeightEntry = [...existingWeightEntries].sort((left,right)=>left.date.localeCompare(right.date))[0];
+      const weighInWeekday = firstWeightEntry ? new Date(firstWeightEntry.date+'T12:00:00').getDay() : new Date().getDay();
+      const nextProfile: Profile = { ...profile, weightGoalSetupCompletedAt: new Date().toISOString(), weightGoalAgeYears: values.ageYears, weightGoalSex: values.sex, weightGoalHeightCm: values.heightCm, weightGoalActivityFactor: values.activityFactor, weightGoalKg: values.goalWeightKg, weightGoalStartKg: values.weightKg, weightGoalMode: values.goalMode, weightGoalDate: values.goalMode === 'date' ? values.goalDate : undefined, weightGoalLossRateKgPerWeek: values.goalMode === 'pace' ? values.lossRateKgPerWeek : undefined, weightGoalWeighInWeekday: weighInWeekday };
       const targets = estimateWeightTargets(nextProfile, values.weightKg);
       await updateProfile({ ...nextProfile, calorieGoal: targets.calorieGoal, maintenanceCaloriesKcal: targets.tdee, weeklyDeficitGoalKcal: targets.weeklyDeficitGoalKcal, proteinGoalG: targets.proteinGoalG, carbsGoalG: targets.carbsGoalG, fatGoalG: targets.fatGoalG });
       if (!(await db.weightEntries.count())) await db.weightEntries.add({ id: uid(), date: today(), weightKg: values.weightKg, createdAt: new Date().toISOString() });
