@@ -22,9 +22,9 @@ export function estimateWeightTargets(profile: Profile, currentWeightKg: number,
     throw new Error('Für die persönliche Prognose fehlen gültige Angaben zu Alter, Geschlecht, Größe oder Aktivität.');
   }
   const calculateDailyTargets = (weightKg:number, requestedRateKgPerWeek:number):DailyTargets => {
-    const base=10*weightKg+6.25*height-5*age;
+    const base=10*weightKg+6.25*height!-5*age!;
     const bmr=base+(sex==='female'?-161:sex==='male'?5:-78);
-    const tdee=bmr*activity;
+    const tdee=bmr*activity!;
     const safeRate=Math.min(requestedRateKgPerWeek,weightKg*0.0075);
     const requestedDeficit=safeRate*7700/7;
     const dailyDeficit=Math.max(0,Math.min(tdee*0.2,requestedDeficit,tdee-bmr));
