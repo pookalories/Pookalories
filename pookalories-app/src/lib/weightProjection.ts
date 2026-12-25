@@ -7,13 +7,18 @@ export type WeightGoalSetup = {
 
 type DailyTargets = { bmr:number; tdee:number; calorieGoal:number; dailyDeficit:number };
 
+export function hasValidWeightGoalInputs(profile: Pick<Profile, 'weightGoalAgeYears'|'weightGoalSex'|'weightGoalHeightCm'|'weightGoalActivityFactor'>): boolean {
+  const { weightGoalAgeYears: age, weightGoalSex: sex, weightGoalHeightCm: height, weightGoalActivityFactor: activity } = profile;
+  return typeof age === 'number' && Number.isFinite(age) && age >= 18 && age <= 100
+    && typeof height === 'number' && Number.isFinite(height) && height >= 130 && height <= 230
+    && Boolean(sex) && ['female','male','other'].includes(sex as string)
+    && typeof activity === 'number' && [1.2,1.375,1.55,1.725,1.9].includes(activity);
+}
+
 export function estimateWeightTargets(profile: Profile, currentWeightKg: number, referenceDate = new Date()) {
   const age=profile.weightGoalAgeYears, height=profile.weightGoalHeightCm;
   const sex=profile.weightGoalSex, activity=profile.weightGoalActivityFactor;
-  if (typeof age !== 'number' || !Number.isFinite(age) || age < 18 || age > 100
-    || typeof height !== 'number' || !Number.isFinite(height) || height < 130 || height > 230
-    || !sex || !['female','male','other'].includes(sex)
-    || typeof activity !== 'number' || ![1.2,1.375,1.55,1.725,1.9].includes(activity)) {
+  if (!hasValidWeightGoalInputs(profile)) {
     throw new Error('Für die persönliche Prognose fehlen gültige Angaben zu Alter, Geschlecht, Größe oder Aktivität.');
   }
   const calculateDailyTargets = (weightKg:number, requestedRateKgPerWeek:number):DailyTargets => {
