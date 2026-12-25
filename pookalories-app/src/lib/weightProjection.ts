@@ -24,7 +24,9 @@ export function estimateWeightTargets(profile: Profile, currentWeightKg: number,
   return {bmr:Math.round(bmr),tdee:Math.round(tdee),calorieGoal,proteinGoalG:protein,fatGoalG:fat,carbsGoalG:carbs,weeklyDeficitGoalKcal:Math.round(dailyDeficit*7),safeRateKgPerWeek:safeRate,requestedRateKgPerWeek:requestedRate,daysToGoal:daysToGoal===null?null:Math.max(0,Math.ceil(daysToGoal)),rateWasCapped:requestedRate>safeRate+0.01};
 }
 export function getWeightTrend(weights: WeightEntry[], fallback: number) {
-  const recent=[...weights].sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt.localeCompare(a.createdAt)).slice(0,3);
+  const byDate = new Map<string,WeightEntry>();
+  for (const item of [...weights].sort((a,b)=>a.date.localeCompare(b.date)||a.createdAt.localeCompare(b.createdAt))) byDate.set(item.date,item);
+  const recent=[...byDate.values()].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3);
   return recent.length?recent.reduce((sum,item)=>sum+item.weightKg,0)/recent.length:fallback;
 }
 export function getNextWeighInDate(weights: WeightEntry[], weekday?: number) {
