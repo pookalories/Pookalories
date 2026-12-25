@@ -56,9 +56,12 @@ export function estimateWeightTargets(profile: Profile, currentWeightKg: number,
     daysToGoal=0;
   }
 
-  const rateWasCapped=daysAvailable!==null&&daysToGoal!==null
-    ? daysToGoal>daysAvailable
-    : requestedRate>actualRateKgPerWeek+0.01;
+  const goalDateAchievable = daysAvailable === null || goalWeight <= 0 || currentWeightKg <= goalWeight
+    ? null
+    : daysToGoal !== null && daysToGoal <= daysAvailable;
+  const rateWasCapped = daysAvailable !== null && goalWeight > 0 && currentWeightKg > goalWeight
+    ? goalDateAchievable !== true
+    : requestedRate > actualRateKgPerWeek + 0.01;
   const protein=Math.round(currentWeightKg*1.4), fat=Math.round(today.calorieGoal*0.3/9);
   const carbs=Math.max(0,Math.round((today.calorieGoal-protein*4-fat*9)/4));
   return {
@@ -67,7 +70,7 @@ export function estimateWeightTargets(profile: Profile, currentWeightKg: number,
     weeklyDeficitGoalKcal:Math.round(today.dailyDeficit*7),
     safeRateKgPerWeek:actualRateKgPerWeek,requestedRateKgPerWeek:requestedRate,
     daysToGoal,rateWasCapped,
-    goalDateAchievable:daysAvailable===null||daysToGoal===null?null:daysToGoal<=daysAvailable,
+    goalDateAchievable,
     daysAvailable,
   };
 }
