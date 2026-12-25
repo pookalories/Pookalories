@@ -1248,7 +1248,7 @@ function App() {
       if (!(await db.weightEntries.count())) await db.weightEntries.add({ id: uid(), date: today(), weightKg: values.weightKg, createdAt: new Date().toISOString() });
       await refreshDaily(today()); await refreshHistory(); setWeightGoalSetupOpen(false); showToast('Dein persönlicher Abnehm-Fahrplan ist eingerichtet.');
     }}/> }
-    {quickActionsOpen && <button className="quick-launcher-scrim" aria-label="Schnellmenü schließen" onClick={() => setQuickActionsOpen(false)}/>
+    {quickActionsOpen && <button className="quick-launcher-scrim" aria-label="Schnellmenü schließen" onClick={() => setQuickActionsOpen(false)}/>}
     {waterMenuOpen && createPortal(<div className="water-dialog-backdrop" role="presentation" onClick={() => setWaterMenuOpen(false)} style={{position:'fixed',inset:0,zIndex:9999,display:'flex',alignItems:'flex-end',justifyContent:'center',padding:'16px 12px calc(88px + env(safe-area-inset-bottom))',boxSizing:'border-box',background:'rgba(4,9,20,.58)',backdropFilter:'blur(3px)'}}>
       <section className="water-ml-dialog" role="dialog" aria-modal="true" aria-label="Wassermenge eintragen" onClick={event => event.stopPropagation()} style={{position:'relative',width:'min(440px,100%)',maxHeight:'min(70dvh,480px)',overflowY:'auto',boxSizing:'border-box',display:'flex',flexDirection:'column',gap:14,padding:18,border:'1px solid rgba(187,165,255,.35)',borderRadius:22,background:'linear-gradient(155deg,#263653 0%,#1a2944 100%)',color:'#f8f6ff',boxShadow:'0 22px 60px rgba(0,0,0,.5)'}}>
       <b style={{display:'block',fontSize:17,fontWeight:800,lineHeight:1.25}}>Wie viel Wasser?</b>
@@ -1798,11 +1798,27 @@ function ProgressPage({ selectedDate, weights, weightInput, setWeightInput, onAd
   const progressPct = profile?.weightGoalKg && profile.weightGoalStartKg && trendWeight ? Math.max(0,Math.min(100,(profile.weightGoalStartKg-trendWeight)/(profile.weightGoalStartKg-profile.weightGoalKg)*100)) : 0;
   const nextWeighDate = weights.length ? getNextWeighInDate(weights, profile?.weightGoalWeighInWeekday) : null;
   const targetDate = projection?.daysToGoal != null ? new Date(Date.now()+projection.daysToGoal*86400000).toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'}) : null;
+  const chartEntries = [...weights].sort((a,b)=>a.date.localeCompare(b.date)||a.createdAt.localeCompare(b.createdAt)).slice(-7);
+  const chartMax = Math.max(profile?.weightGoalStartKg ?? trendWeight,trendWeight,profile?.weightGoalKg ?? trendWeight)+1;
+  const chartMin = Math.max(0,(profile?.weightGoalKg ?? trendWeight)-1);
+  const chartY = (value:number) => 10+(chartMax-value)/Math.max(1,chartMax-chartMin)*92;
+  const actualPath = chartEntries.map((entry,index)=>(chartEntries.length===1?12:12+index*148/(chartEntries.length-1))+','+chartY(entry.weightKg)).join(' ');
+  const curveStartX = chartEntries.length>1?160:12, curveStartY=chartY(trendWeight), curveEndY=chartY(profile?.weightGoalKg ?? trendWeight);
   return <div className="page-content activity-page">
     <p className="page-intro">Dein Gewichtstagebuch und deine abgeschlossenen Workouts für {dayLabel(selectedDate)}.</p>
     {profile?.weightGoalSetupCompletedAt && projection && <section className="card weight-projection-card">
       <CardHeader title="Deine Abnehm-Prognose" eyebrow="DYNAMISCHER GEWICHTSVERLAUF"/>
       <div className="weight-projection-stats"><div><span>Aktueller Trend</span><b>{trendWeight.toLocaleString('de-DE',{maximumFractionDigits:1})} kg</b></div><div><span>Zielgewicht</span><b>{profile.weightGoalKg?.toLocaleString('de-DE')} kg</b></div><div><span>Voraussichtliches Ziel</span><b>{targetDate ?? '–'}</b></div></div>
+      <div className="weight-projection-chart" role="img" aria-label="Gewichtsverlauf und rechnerische Prognose zum Zielgewicht">
+        <svg viewBox="0 0 320 116" preserveAspectRatio="none">
+          <line x1="8" y1="12" x2="312" y2="12"/><line x1="8" y1="56" x2="312" y2="56"/><line x1="8" y1="102" x2="312" y2="102"/>
+          <path className="weight-projection-forecast" d={"M "+curveStartX+" "+curveStartY+" C "+(curveStartX+45)+" "+(curveStartY+4)+", 250 "+(curveEndY-18)+", 308 "+curveEndY}/>
+          {actualPath && <polyline className="weight-projection-actual" points={actualPath}/>}
+          {chartEntries.map((entry,index)=><circle key={entry.id} cx={chartEntries.length===1?12:12+index*148/(chartEntries.length-1)} cy={chartY(entry.weightKg)} r="3.2"/>)}
+          <circle className="weight-projection-goal-dot" cx="308" cy={curveEndY} r="4"/>
+        </svg>
+        <div><span>Messwerte</span><span>Prognose</span><span>Ziel</span></div>
+      </div>
       <div className="weight-projection-track"><i style={{width:progressPct+'%'}}/></div><div className="weight-projection-track-labels"><span>Start: {profile.weightGoalStartKg?.toLocaleString('de-DE')} kg</span><b>{Math.round(progressPct)}% erreicht</b></div>
       <div className="weight-projection-detail"><span>Tagesziel aktuell <b>{fmt(projection.calorieGoal)} kcal</b></span><span>Geschätzter Gesamtbedarf <b>{fmt(projection.tdee)} kcal</b></span><span>Defizit pro Woche <b>{fmt(projection.weeklyDeficitGoalKcal)} kcal</b></span></div>
       {projection.rateWasCapped && <p className="source-note">Dein gewünschter Zeitplan würde ein zu hohes Defizit erfordern. Die Prognose verwendet deshalb ein vorsichtigeres Tempo; der tatsächliche Zieltermin kann später liegen.</p>}
