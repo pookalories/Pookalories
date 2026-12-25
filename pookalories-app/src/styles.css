@@ -2719,3 +2719,63 @@ img,video,canvas,svg{max-width:100%}
  .profile-menu-copy small{font-size:10px}
  .progress-range-switch button{min-height:39px;font-size:11px}
 }
+/* WeightBuddy-inspired mobile information hierarchy for Pookalories. */
+:root[data-theme='dark']{--bg:#10100f;--surface:#211f1e;--surface2:#302e2c;--text:#f5f3f3;--muted:#aaa7a6;--line:#45413f;--purple:#8bd9bb;--purple2:#a2e8cc;--purple-soft:#243d35;--shadow:none}
+@media(max-width:820px){
+.main-area{padding:0 0 calc(104px + env(safe-area-inset-bottom))}
+.topbar{min-height:208px;margin:0 -1px 24px;padding:62px 22px 24px;justify-content:center;text-align:center;background:var(--surface);border-radius:0 0 28px 28px}
+.topbar .heading-wrap{justify-content:center}.topbar h1{font-size:25px;letter-spacing:-1px}.topbar p,.topbar .top-actions{display:none}
+.topbar:not(.topbar-dashboard){min-height:108px;padding:44px 18px 20px;margin-bottom:20px;background:transparent}
+.topbar:not(.topbar-dashboard) .heading-wrap{display:block}.topbar:not(.topbar-dashboard) h1{font-size:21px}
+.page-content,.dashboard-grid{padding-left:20px;padding-right:20px}
+.dashboard-grid{display:flex;flex-direction:column;gap:16px}.dashboard-left,.dashboard-right{display:contents}
+.wb-calorie-card{order:1;min-height:365px;padding:20px 18px 15px;border:0;border-radius:28px}
+.wb-card-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.wb-card-heading .eyebrow{font-size:12px;letter-spacing:.3px}.wb-card-heading .icon-quiet{color:var(--muted)}
+.wb-calorie-card .calorie-layout{display:flex;flex-direction:column;gap:18px}
+.wb-calorie-card .calorie-ring{width:178px;height:178px}.wb-calorie-card .ring-center strong{font-size:32px}.wb-calorie-card .ring-center span{font-size:14px}
+.wb-calorie-card .calorie-copy{text-align:center;width:100%}
+.wb-calorie-card .calorie-copy>.eyebrow,.wb-calorie-card .calorie-copy h2,.wb-calorie-card .calorie-copy>p{display:none}
+.wb-calorie-card .stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.wb-calorie-card .stat{border:0;padding:0;text-align:center}.wb-calorie-card .stat b{font-size:15px}.wb-calorie-card .stat span{font-size:11px}
+.wb-macro-view{min-height:225px;display:flex;align-items:center}.wb-macro-view .macro-grid{width:100%;gap:10px}
+.wb-macro-view .macro-card{background:transparent;text-align:center;padding:12px 5px}
+.wb-macro-view .macro-label{justify-content:center;white-space:normal;font-size:11px}
+.wb-macro-view .macro-card>b{font-size:22px;margin:10px 0 2px}.wb-macro-view .macro-card>small{font-size:12px}.wb-macro-view .progress-track{display:none}
+.wb-carousel-dots{display:flex;justify-content:center;gap:9px;margin-top:14px}
+.wb-carousel-dots button{width:9px;height:9px;padding:0;border:0;border-radius:20px;background:var(--muted);opacity:.6}
+.wb-carousel-dots button.active{width:27px;background:var(--text);opacity:1}.wb-legacy-macros{display:none}
+.wb-activity-grid{order:2;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.wb-activity-tile{border:0;border-radius:25px;padding:18px 16px;min-height:132px;text-align:left;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;color:var(--text)}
+.wb-activity-tile>span{display:flex;align-items:center;gap:9px;font-size:11px;font-weight:800;color:var(--muted)}
+.wb-activity-tile>span svg{color:var(--purple)}.wb-activity-tile>b{font-size:27px;letter-spacing:-.7px}
+.wb-activity-tile>i{height:7px;width:100%;border-radius:20px;background:var(--surface2)}
+.wb-start-tracking{order:3;width:100%;min-height:138px;border:0;border-radius:25px;display:flex;align-items:center;gap:14px;text-align:left;color:var(--text);padding:17px}
+.wb-start-tracking>svg:first-child{flex:0 0 84px}.wb-start-tracking>span{display:grid;gap:7px;flex:1}
+.wb-start-tracking b{font-size:20px}.wb-start-tracking small{font-size:14px;line-height:1.5;color:var(--muted)}
+.wb-start-tracking>svg:last-child{align-self:flex-end;color:var(--muted)}
+.water-card-compact{order:4}.tracking-timeline-card{order:5}.dashboard-steps-hint{order:6}
+.mobile-nav{height:86px;padding:7px 7px calc(7px + env(safe-area-inset-bottom));background:rgba(33,31,30,.97);border-top:1px solid var(--line);backdrop-filter:blur(18px);justify-content:space-around}
+.mobile-nav button{font-size:10px;gap:4px;min-width:54px}
+.mobile-nav button.active{background:var(--purple-soft);color:var(--text);border-radius:17px;padding:9px 12px}
+.mobile-nav .mobile-quick-toggle{width:78px;height:78px;min-width:78px;margin-top:-26px;border-radius:50%;background:#f1f0f4;color:#171616;box-shadow:0 5px 18px #0003}
+.mobile-nav .mobile-quick-toggle svg{width:30px;height:30px}.mobile-nav .mobile-quick-label{display:none}
+.profile-hub{gap:22px}.profile-hero{border-radius:0 0 26px 26px;padding:30px 22px;margin:-20px -20px 4px;background:var(--surface)}
+.profile-menu-group h3{margin:0 0 10px;font-size:12px;text-transform:uppercase;color:var(--muted)}
+.profile-menu-card{border:0;border-radius:25px;background:var(--surface);overflow:hidden}
+.profile-menu-row{min-height:76px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.profile-menu-row:last-child{border-bottom:0}.profile-menu-icon{width:42px;height:42px;border-radius:12px}
+.profile-menu-copy b{font-size:15px}.profile-menu-copy small{font-size:11px}
+.activity-page{display:flex;flex-direction:column;gap:16px}
+.activity-page .weight-projection-card,.activity-page>section.card:first-of-type{order:1}
+.activity-page .progress-range-switch{order:2;margin:0;border:0;border-radius:22px;padding:5px;background:var(--surface)}
+.activity-page .page-intro{order:3}.activity-page .weight-input-line{flex-wrap:wrap}
+.activity-page .weight-projection-card{border:0;border-radius:26px}
+.progress-range-switch button.active{background:#f1f0f4;color:#171616}
+.activity-page .card{border-radius:25px}.page-content.settings-page .card{border-radius:24px}
+}
+@media(max-width:570px){
+.main-area{padding-bottom:calc(104px + env(safe-area-inset-bottom))}.topbar{min-height:208px;padding-top:65px}
+.page-content,.dashboard-grid{padding-left:20px;padding-right:20px}
+.wb-calorie-card{min-height:355px}.wb-activity-tile{min-height:128px}.wb-start-tracking{min-height:132px}
+}

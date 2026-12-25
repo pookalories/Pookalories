@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import { CalendarDays, Target, X } from 'lucide-react';
+import { estimateWeightTargets } from '../lib/weightProjection';
+import type { Profile } from '../types';
 
 type SetupValues = {
   ageYears: number; sex: 'female' | 'male' | 'other'; heightCm: number; weightKg: number;
@@ -19,6 +21,18 @@ export default function WeightGoalSetupModal({ initialWeight, initialValues, onS
   const [rate, setRate] = useState(String(initialValues?.lossRateKgPerWeek ?? 0.4));
   const [goalDate, setGoalDate] = useState(initialValues?.goalDate ?? '');
   const [error, setError] = useState('');
+  const datePreview = useMemo(() => {
+    const w = Number(weight), gw = Number(goalWeight), a = Number(age), h = Number(height), factor = Number(activity);
+    if (mode !== 'date' || !goalDate || goalDate <= new Date().toISOString().slice(0, 10)
+      || !Number.isFinite(w) || w <= 0 || !Number.isFinite(gw) || gw <= 0 || gw >= w
+      || !Number.isFinite(a) || a < 18 || a > 100 || !Number.isFinite(h) || h < 130 || h > 230
+      || !['female', 'male', 'other'].includes(sex) || ![1.2, 1.375, 1.55, 1.725, 1.9].includes(factor)) return null;
+    const profile = {
+      weightGoalAgeYears: a, weightGoalSex: sex, weightGoalHeightCm: h,
+      weightGoalActivityFactor: factor, weightGoalKg: gw, weightGoalMode: 'date', weightGoalDate: goalDate,
+    } as unknown as Profile;
+    return estimateWeightTargets(profile, w);
+  }, [mode, goalDate, weight, goalWeight, age, height, sex, activity]);
   const valid = useMemo(() => {
     const w=Number(weight), gw=Number(goalWeight), a=Number(age), h=Number(height);
     return Number.isFinite(a)&&a>=18&&a<=100&&sex!==''&&Number.isFinite(h)&&h>=130&&h<=230&&Number.isFinite(w)&&w>=35&&w<=300&&gw>=30&&gw<w&&[1.2,1.375,1.55,1.725,1.9].includes(Number(activity));
@@ -41,6 +55,17 @@ export default function WeightGoalSetupModal({ initialWeight, initialValues, onS
     </div>
     <div className="weight-goal-mode"><button type="button" className={mode==='pace'?'active':''} onClick={()=>setMode('pace')}>Abnahmetempo festlegen</button><button type="button" className={mode==='date'?'active':''} onClick={()=>setMode('date')}>Zieldatum festlegen</button></div>
     {mode==='pace'?<label className="weight-goal-wide">Wie viel möchtest du pro Woche abnehmen?<select value={rate} onChange={e=>setRate(e.target.value)}><option value="0.2">0,2 kg – sehr langsam</option><option value="0.3">0,3 kg – langsam</option><option value="0.4">0,4 kg – moderat</option><option value="0.5">0,5 kg – zügig</option><option value="0.6">0,6 kg – ambitioniert</option></select></label>:<label className="weight-goal-wide">Bis wann möchtest du dein Ziel erreichen?<input type="date" min={new Date(Date.now()+86400000).toISOString().slice(0,10)} value={goalDate} onChange={e=>setGoalDate(e.target.value)}/></label>}
+    {mode === 'date' && datePreview && <div className="weight-goal-note" role="status">
+      <CalendarDays size={15}/>
+      <span>
+        Erforderliches Tempo: <b>{datePreview.requestedRateKgPerWeek.toLocaleString('de-DE', { maximumFractionDigits: 2 })} kg pro Woche</b>.
+        {datePreview.goalDateAchievable
+          ? ' Das Ziel ist nach der aktuellen Schätzung erreichbar.'
+          : datePreview.daysToGoal != null
+            ? ` Mit dem geschätzten nachhaltigen Tempo wäre dein Ziel eher in etwa ${datePreview.daysToGoal} Tagen erreichbar.`
+            : ' Dieses Ziel liegt außerhalb der aktuellen physiologischen Schätzung. Bitte wähle einen späteren Termin oder ein höheres Zielgewicht.'}
+      </span>
+    </div>}
     {error&&<div className="inline-error" role="alert">{error}</div>}
     <div className="weight-goal-note"><CalendarDays size={15}/> Dein Wiegetag wird anhand deiner ersten Messung festgelegt. Pookalories empfiehlt eine regelmäßige Messung pro Woche.</div>
     <button type="button" className="primary-button weight-goal-submit" onClick={submit}>{initialValues?.goalWeightKg ? 'Ziel speichern' : 'Prognose erstellen'}</button>
