@@ -16,7 +16,7 @@ export function estimateWeightTargets(profile: Profile, currentWeightKg: number,
     const tdee=bmr*activity;
     const safeRate=Math.min(requestedRateKgPerWeek,weightKg*0.0075);
     const requestedDeficit=safeRate*7700/7;
-    const dailyDeficit=Math.max(0,Math.min(500,tdee*0.2,requestedDeficit,tdee-bmr));
+    const dailyDeficit=Math.max(0,Math.min(tdee*0.2,requestedDeficit,tdee-bmr));
     const calorieGoal=Math.max(Math.round(bmr),Math.round(tdee-dailyDeficit));
     return {bmr:Math.round(bmr),tdee:Math.round(tdee),calorieGoal,dailyDeficit:Math.max(0,tdee-calorieGoal)};
   };
