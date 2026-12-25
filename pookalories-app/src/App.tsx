@@ -1851,7 +1851,7 @@ function CalorieCalculator({ profile, onOpenWeightGoal, onBack, onApply }: { pro
   const a=Number(age), h=Number(height), w=Number(weight), factor=Number(activity);
   const valid=Number.isFinite(a)&&a>=18&&a<=100&&h>=130&&h<=230&&w>=35&&w<=300&&sex!==''&&Number.isFinite(factor)&&factor>=1.1&&factor<=2.5;
   const hasSavedGoal=Boolean(profile?.weightGoalSetupCompletedAt && profile.weightGoalKg && profile.weightGoalKg>0);
-  const calculationProfile=profile ? { ...profile, weightGoalAgeYears:a, weightGoalSex:sex, weightGoalHeightCm:h, weightGoalActivityFactor:factor } : null;
+  const calculationProfile=profile ? { ...profile, weightGoalAgeYears:a, weightGoalSex:sex as 'female'|'male'|'other', weightGoalHeightCm:h, weightGoalActivityFactor:factor } : null;
   const personalTargets=valid&&hasSavedGoal&&calculationProfile ? estimateWeightTargets(calculationProfile,w) : null;
   const base=valid ? 10*w+6.25*h-5*a : 0;
   const bmr=personalTargets?.bmr ?? (sex==='female'?base-161:sex==='male'?base+5:sex==='other'?base-78:0);
