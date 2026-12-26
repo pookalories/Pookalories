@@ -2865,17 +2865,36 @@ img,video,canvas,svg{max-width:100%}
 .wb-calorie-card{touch-action:pan-y}
 
 
-/* Softer transition when switching the dashboard calorie / macro view. */
-@keyframes wbSoftCardReveal{
-  from{opacity:0;transform:translate3d(7px,0,0)}
-  to{opacity:1;transform:translate3d(0,0,0)}
+/* Layered calorie / macro carousel: the macro panel slides over the calorie panel. */
+.wb-card-stage{
+  display:grid;
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  border-radius:18px;
 }
-.wb-calorie-card .calorie-layout,
-.wb-calorie-card .wb-macro-view{
-  animation:wbSoftCardReveal .38s cubic-bezier(.2,.72,.25,1) both;
-  will-change:opacity,transform;
+.wb-card-stage>.wb-calorie-panel,
+.wb-card-stage>.wb-macro-overlay{
+  grid-area:1 / 1;
+  min-width:0;
+}
+.wb-card-stage>.wb-calorie-panel{position:relative;z-index:1}
+.wb-card-stage>.wb-macro-overlay{
+  position:relative;
+  z-index:2;
+  transform:translate3d(102%,0,0);
+  opacity:1;
+  pointer-events:none;
+  background:var(--surface);
+  border-radius:18px;
+  box-shadow:-14px 0 30px rgba(0,0,0,.10);
+  transition:transform .48s cubic-bezier(.22,.75,.18,1);
+  will-change:transform;
+}
+.wb-card-stage>.wb-macro-overlay.is-active{
+  transform:translate3d(0,0,0);
+  pointer-events:auto;
 }
 @media(prefers-reduced-motion:reduce){
-  .wb-calorie-card .calorie-layout,
-  .wb-calorie-card .wb-macro-view{animation:none}
+  .wb-card-stage>.wb-macro-overlay{transition:none}
 }
