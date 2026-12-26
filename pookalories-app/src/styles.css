@@ -2843,3 +2843,23 @@ img,video,canvas,svg{max-width:100%}
   .dashboard-grid>.wb-activity-grid{gap:12px!important}
   .dashboard-grid>.wb-activity-grid>.wb-activity-tile{width:100%!important;min-width:0!important}
 }
+
+
+/* Restore the dashboard week calendar on mobile; keep the compact header controls visible. */
+@media(max-width:820px){
+  .topbar.topbar-dashboard{flex-wrap:wrap!important}
+  .topbar.topbar-dashboard .heading-wrap{flex:1 1 100%!important}
+  .topbar.topbar-dashboard .top-actions{
+    display:flex!important;
+    width:100%!important;
+    min-width:0!important;
+    justify-content:space-between!important;
+    align-items:center!important;
+    flex-wrap:nowrap!important;
+    gap:5px!important;
+  }
+  .topbar.topbar-dashboard .week-calendar-inline{display:flex!important;flex:1 1 auto!important;min-width:0!important}
+  .topbar.topbar-dashboard .dashboard-shortcut{display:flex!important;flex:0 0 auto!important}
+  .topbar.topbar-dashboard .profile-avatar{display:none!important}
+}
+.wb-calorie-card{touch-action:pan-y}
