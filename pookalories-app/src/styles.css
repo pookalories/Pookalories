@@ -2863,3 +2863,19 @@ img,video,canvas,svg{max-width:100%}
   .topbar.topbar-dashboard .profile-avatar{display:none!important}
 }
 .wb-calorie-card{touch-action:pan-y}
+
+
+/* Softer transition when switching the dashboard calorie / macro view. */
+@keyframes wbSoftCardReveal{
+  from{opacity:0;transform:translate3d(7px,0,0)}
+  to{opacity:1;transform:translate3d(0,0,0)}
+}
+.wb-calorie-card .calorie-layout,
+.wb-calorie-card .wb-macro-view{
+  animation:wbSoftCardReveal .38s cubic-bezier(.2,.72,.25,1) both;
+  will-change:opacity,transform;
+}
+@media(prefers-reduced-motion:reduce){
+  .wb-calorie-card .calorie-layout,
+  .wb-calorie-card .wb-macro-view{animation:none}
+}
