@@ -2802,3 +2802,14 @@ img,video,canvas,svg{max-width:100%}
     padding-bottom:calc(140px + env(safe-area-inset-bottom));
   }
 }
+
+
+/* Final mobile dashboard alignment: remove the empty oversized header. */
+@media(max-width:820px){
+  .topbar.topbar-dashboard{display:none!important}
+  .main-area{padding-top:calc(12px + env(safe-area-inset-top))!important}
+  .main-area{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
+}
+@media(max-width:570px){
+  .main-area{padding-top:calc(10px + env(safe-area-inset-top))!important}
+}
