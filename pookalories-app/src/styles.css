@@ -2779,3 +2779,26 @@ img,video,canvas,svg{max-width:100%}
 .page-content,.dashboard-grid{padding-left:20px;padding-right:20px}
 .wb-calorie-card{min-height:355px}.wb-activity-tile{min-height:128px}.wb-start-tracking{min-height:132px}
 }
+
+
+/* Mobile dashboard spacing and navigation clearance correction */
+@media(max-width:820px){
+  .topbar.topbar-dashboard{
+    min-height:148px;
+    margin-bottom:14px;
+    padding:52px 22px 18px;
+  }
+  .main-area{
+    padding-bottom:calc(132px + env(safe-area-inset-bottom));
+  }
+}
+@media(max-width:570px){
+  .topbar.topbar-dashboard{
+    min-height:140px;
+    margin-bottom:12px;
+    padding-top:48px;
+  }
+  .main-area{
+    padding-bottom:calc(140px + env(safe-area-inset-bottom));
+  }
+}
