@@ -2810,3 +2810,36 @@ img,video,canvas,svg{max-width:100%}
   .main-area{padding-top:calc(8px + env(safe-area-inset-top))!important;padding-bottom:calc(112px + env(safe-area-inset-bottom))!important;}
 }
 @media(max-width:570px){.topbar.topbar-dashboard{padding:12px 20px 6px!important;margin-bottom:8px!important;}.main-area{padding-bottom:calc(120px + env(safe-area-inset-bottom))!important;}}
+
+
+/* Mobile dashboard: make every primary card use the full available content width. */
+@media(max-width:820px){
+  .dashboard-grid{
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:stretch!important;
+    width:100%!important;
+    min-width:0!important;
+    box-sizing:border-box!important;
+  }
+  .dashboard-grid>.wb-calorie-card,
+  .dashboard-grid>.wb-activity-grid,
+  .dashboard-grid>.wb-start-tracking,
+  .dashboard-grid>.water-card-compact,
+  .dashboard-grid>.tracking-timeline-card,
+  .dashboard-grid>.dashboard-steps-hint{
+    width:100%!important;
+    max-width:none!important;
+    min-width:0!important;
+    align-self:stretch!important;
+    box-sizing:border-box!important;
+  }
+  .dashboard-grid>.wb-calorie-card{flex:0 0 auto!important}
+  .dashboard-grid>.wb-activity-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:570px){
+  .dashboard-grid{padding-left:20px!important;padding-right:20px!important}
+  .dashboard-grid>.wb-calorie-card{padding-left:18px!important;padding-right:18px!important}
+  .dashboard-grid>.wb-activity-grid{gap:12px!important}
+  .dashboard-grid>.wb-activity-grid>.wb-activity-tile{width:100%!important;min-width:0!important}
+}
