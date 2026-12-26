@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-26T18:58:49.731Z",
+  "web": {
+    "version": "0.10.10-live.174",
+    "url": "https://pookalories.github.io/Pookalories/ota/pookalories-0.10.10-live.174.zip",
+    "checksum": "8d33304fa3f944a76beaf7a136d91324b1be91c6294a2c61cb98d593a323aafd",
+    "notes": "Neue Funktionen und Verbesserungen.",
+    "mandatory": false
+  },
+  "android": {
+    "version": "0.10.10",
+    "minVersion": null,
+    "apkUrl": null,
+    "mandatory": false,
+    "notes": ""
+  }
+}
