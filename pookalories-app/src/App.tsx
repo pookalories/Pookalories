@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type TouchEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
@@ -1342,7 +1342,7 @@ function Dashboard({ profile, selectedDate, totals, entries, waterEntries, worko
   const [priorEntries, setPriorEntries] = useState<DiaryEntry[]>([]);
   const [calorieCardView, setCalorieCardView] = useState<'calories' | 'macros'>('calories');
   const calorieTouchStartX = useRef<number | null>(null);
-  const handleCalorieTouchStart = (event: React.TouchEvent<HTMLElement>) => { calorieTouchStartX.current = event.touches[0]?.clientX ?? null; };
+  const handleCalorieTouchStart = (event: TouchEvent<HTMLElement>) => { calorieTouchStartX.current = event.touches[0]?.clientX ?? null; };
   const handleCalorieTouchEnd = (event: React.TouchEvent<HTMLElement>) => {
     const startX = calorieTouchStartX.current;
     calorieTouchStartX.current = null;
